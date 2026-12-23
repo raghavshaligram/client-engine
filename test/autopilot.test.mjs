@@ -5,6 +5,10 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { fakeDb, fakeOpenAI } from './fakes.mjs';
 
+// The tests describe Tuesday 13 October 2026, so the clock starts there whatever today is.
+{ const Real = Date, shift = Real.parse('2026-10-13T15:00:00Z') - Real.now();
+  globalThis.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + shift); } static now() { return Real.now() + shift; } }; }
+
 const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 Object.assign(process.env, {
   SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_KEY: 'svc', OPENAI_API_KEY: 'sk', APP_KEY: 'k',
@@ -54,9 +58,9 @@ await new Promise(r => site.listen(0, '127.0.0.1', r));
 const port = site.address().port;
 test.after(() => site.close());
 
-const { actions: A } = await import('../netlify/lib/actions.mjs');
-const AP = await import('../netlify/lib/autopilot.mjs');
-const { default: handler } = await import('../netlify/functions/api.mjs');
+const { actions: A } = await import('../src/lib/actions.mjs');
+const AP = await import('../src/lib/autopilot.mjs');
+const { default: handler } = await import('../src/api.mjs');
 const call = (body, headers) => handler(new Request('http://x/api', { method: 'POST', headers, body: JSON.stringify(body) }));
 const SENDER = 'ann@getpdfmacro.com';
 const TUE_10AM_CT = new Date('2026-10-13T15:00:00Z');

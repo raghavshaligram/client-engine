@@ -8,3 +8,7 @@ scraper/gmaps-output/
 scraper/queries-*.txt
 scraper/texas-work/
 *.csv
+
+node_modules/
+.wrangler/
+.dev.vars

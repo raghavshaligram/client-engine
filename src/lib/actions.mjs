@@ -1,7 +1,8 @@
 // Everything the app can do. Used by /api (the screen) and by the autopilot schedules.
 import crypto from 'node:crypto';
-import { db, projectUrl } from './db.mjs';
+import { db, onD1 } from './db.mjs';
 import { linkFor, logEvent, prospectByRef, trackDomain } from './track.mjs';
+import { fiveActions } from './five.mjs';
 import { SEED_PRODUCTS, RADAR_DEFAULTS } from './products.mjs';
 import { fromMapsRow, fromRegistryRow, lower, isGeneric } from './clean.mjs';
 import { scanSite } from './scan.mjs';
@@ -11,7 +12,7 @@ import { draftOnce, footer, readReply, pickAngle } from './brain.mjs';
 import { serverGmailReady, send as gmailSend, thread as gmailThread, header } from './gmail.mjs';
 import { senderPlan, warmupHealth, checkDomain } from './warmup.mjs';
 import { virginiaRows, texasRow, VIRGINIA_URL } from './sources.mjs';
-import { radarSettings, saveRadarSettings, scanStatus, draftReplies, projectOf, scanProduct, startScan, finishScan, internalToken, siteUrl, PLATFORMS } from './radar.mjs';
+import { radarSettings, saveRadarSettings, scanStatus, draftReplies, projectOf, scanProduct, startScan, finishScan, siteUrl, PLATFORMS } from './radar.mjs';
 import { getUsage } from './xai.mjs';
 
 
@@ -38,24 +39,6 @@ export async function autopilotState(p) {
   const editRate = recent.length ? recent.filter(m => m.edited).length / recent.length : 1;
   const on = mode === 'on' || (mode === 'auto' && mine.length >= LEARN_APPROVALS && editRate < LEARN_EDIT_RATE);
   return { mode, on, approvedByYou: mine.length, needed: LEARN_APPROVALS, editRate: recent.length ? Math.round(editRate * 100) : null };
-}
-
-// Which kind of Supabase key the server was given, without revealing it.
-export function keyKind(k = String(process.env.SUPABASE_SERVICE_KEY || '').trim()) {
-  if (!k) return 'none';
-  if (k.startsWith('sb_secret_')) return 'secret';
-  if (k.startsWith('sb_publishable_')) return 'publishable';
-  try { const role = JSON.parse(Buffer.from(k.split('.')[1], 'base64url').toString()).role; return role === 'service_role' ? 'service_role' : role === 'anon' ? 'anon' : 'unknown'; } catch { return 'unknown'; }
-}
-
-// Database errors in plain words, with the fix.
-export function explainDbError(m) {
-  if (/not set in Netlify/.test(m)) return m + '. Add it, then redeploy.';
-  if (/relation .* does not exist|schema cache|Could not find the table/i.test(m)) return "Supabase is connected, but its API can't see the tables. Run all of schema.sql again (its last lines give the API access and reload it), in the same project SUPABASE_URL points to.";
-  if (/permission denied/i.test(m)) return "Supabase is connected, but the API isn't allowed to use the tables. Run all of schema.sql again: its last lines grant that access.";
-  if (/row-level security/i.test(m)) return 'That key is the public (anon or publishable) key. Use the secret key instead: Supabase > Project settings > API Keys > secret (sb_secret_...), or the legacy service_role key.';
-  if (/Invalid API key|invalid.*jwt|JWS|JWT|Unauthorized|No API key/i.test(m)) return "Supabase didn't accept SUPABASE_SERVICE_KEY. Copy the secret key again from Project settings > API Keys (it must belong to the same project as SUPABASE_URL), then redeploy.";
-  return m;
 }
 
 export function purchaseAuthorised(req) {
@@ -96,6 +79,8 @@ export async function suppress(email, reason) {
     await db.update('prospects', { id: ['in', ids] }, { status: 'done', skip_reason: reason, next_due_at: null });
   }
 }
+
+export async function automation() { return { on: false, warmup: false, ...((await db.one('settings', { key: 'automation' }))?.value || {}) }; }
 
 // ---- Learner stats -----------------------------------------------------------
 async function angleStats(productId) {
@@ -176,9 +161,10 @@ async function ownerPatch(p, s, { checking, deadline }) {
 
 // ---- Actions -----------------------------------------------------------------
 export const actions = {
+  ...fiveActions,
   async 'setup.status'() {
     const env = {
-      APP_KEY: !!process.env.APP_KEY, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY,
+      APP_KEY: !!process.env.APP_KEY, DB: onD1(),
       OPENAI_API_KEY: !!process.env.OPENAI_API_KEY, GOOGLE_CLIENT_ID: !!process.env.GOOGLE_CLIENT_ID,
       GOOGLE_SA_EMAIL: !!process.env.GOOGLE_SA_EMAIL, GOOGLE_SA_KEY: !!process.env.GOOGLE_SA_KEY,
       DIGEST_TO: !!process.env.DIGEST_TO, PURCHASE_SECRET: !!process.env.PURCHASE_SECRET, TRACK_DOMAIN: !!trackDomain(),
@@ -203,11 +189,11 @@ export const actions = {
         hoa.segments = segments;
       }
     } catch (e) {
-      return { env, dbError: explainDbError(e.message), dbRaw: e.message, keyKind: keyKind(), dbHost: (() => { try { return new URL(projectUrl()).host; } catch { return ''; } })() };
+      return { env, dbError: e.message };
     }
     // Tables added in later versions: if missing, the app keeps working but asks for schema.sql to be run again.
     const schemaUpdate = await db.select('link_events', { select: 'id', limit: 1 }).then(() => false, () => true);
-    return { env, products, schemaUpdate, senders: await senders(), googleClientId: process.env.GOOGLE_CLIENT_ID || '', model: process.env.OPENAI_MODEL || 'gpt-4.1-mini' };
+    return { env, products, schemaUpdate, automation: await automation(), senders: await senders(), googleClientId: process.env.GOOGLE_CLIENT_ID || '', model: process.env.OPENAI_MODEL || 'gpt-4.1-mini' };
   },
 
   async 'products.save'({ product }) {
@@ -785,16 +771,19 @@ export const actions = {
     return { counts };
   },
 
-  // Starts a scan in the background function (up to 15 minutes). If the plan has no background
-  // functions, the screen falls back to one product and one source per request.
-  async 'radar.scan'({ productId, platforms }) {
-    if (!process.env.XAI_API_KEY) throw new Error('Set XAI_API_KEY in Netlify environment variables first.');
-    const r = await fetch(`${siteUrl()}/.netlify/functions/radar-scan-background`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-radar-internal': internalToken() },
-      body: JSON.stringify({ productId, platforms, trigger: 'manual' }),
-    }).catch(() => null);
-    if (!r || (r.status !== 202 && !r.ok)) return { started: false, fallback: true };
-    return { started: true };
+  // The screen runs a scan one site at a time, so you can watch it. The hourly schedule does the rest.
+  async 'radar.scan'() {
+    if (!process.env.XAI_API_KEY) throw new Error('Set XAI_API_KEY in Cloudflare first.');
+    return { started: false, fallback: true };
+  },
+
+  // The main switch: scheduled reading, writing and sending. Off until you turn it on.
+  async 'automation.get'() { return automation(); },
+  async 'automation.set'({ on, warmup }) {
+    const cur = await automation();
+    const value = { on: on === undefined ? cur.on : !!on, warmup: warmup === undefined ? cur.warmup : !!warmup };
+    await db.upsert('settings', [{ key: 'automation', value, updated_at: iso(now()) }], 'key');
+    return value;
   },
 
   async 'radar.scanInline'({ productId, platform, first, last }) {

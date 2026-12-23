@@ -6,7 +6,7 @@ import { fakeDb, fakeOpenAI, installFetch } from './fakes.mjs';
 Object.assign(process.env, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_KEY: 'svc', OPENAI_API_KEY: 'sk', APP_KEY: 'k' });
 const db = fakeDb();
 installFetch({ db, ai: fakeOpenAI() });
-const { actions: A } = await import('../netlify/lib/actions.mjs');
+const { actions: A } = await import('../src/lib/actions.mjs');
 
 test('checks: invalid skipped, safe scores up, Yahoo marked unknown, drafting waits', async () => {
   await A['setup.status']();

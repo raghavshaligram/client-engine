@@ -28,15 +28,13 @@ globalThis.fetch = async (url, init = {}) => {
     else out = {};
     return Response.json({ output_text: '```json\n' + JSON.stringify(out) + '\n```', usage: { input_tokens: 100, output_tokens: 50, server_side_tool_usage_details: { web_search_calls: b.tools ? 2 : 0 } } });
   }
-  if (s.includes('/.netlify/functions/radar-scan-background')) { G.background.push(init); return new Response('', { status: 202 }); }
   return inner(url, init);
 };
 
-const { actions: A } = await import('../netlify/lib/actions.mjs');
-const R = await import('../netlify/lib/radar.mjs');
-const { default: go } = await import('../netlify/functions/go.mjs');
-const { default: api } = await import('../netlify/functions/api.mjs');
-const { default: bg } = await import('../netlify/functions/radar-scan-background.mjs');
+const { actions: A } = await import('../src/lib/actions.mjs');
+const R = await import('../src/lib/radar.mjs');
+const { default: go } = await import('../src/go.mjs');
+const { default: api } = await import('../src/api.mjs');
 
 test('KeepHOA has Conversations on with Reddit and forums; the others are off', async () => {
   const { products } = await A['setup.status']();
@@ -127,15 +125,8 @@ test('signup and purchase webhooks credit the conversation (purchase secret only
   assert.equal(st.best[0].id, row.id);
 });
 
-test('scan button hands off to the background function, which only this site can start', async () => {
-  const r = await A['radar.scan']({ productId: 'keephoa' });
-  assert.equal(r.started, true);
-  const call = G.background[0];
-  assert.equal(call.headers['x-radar-internal'], R.internalToken());
-  assert.equal((await bg(new Request('https://x/.netlify/functions/radar-scan-background', { method: 'POST', body: '{}' }))).status, 403);
-  const ok = await bg(new Request('https://x/.netlify/functions/radar-scan-background', { method: 'POST', headers: { 'x-radar-internal': R.internalToken() }, body: '{"productId":"keephoa","trigger":"t"}' }));
-  assert.equal(ok, undefined, 'background functions return nothing');
-  assert.equal((await R.scanStatus()).running, false);
+test('the scan button works one site at a time from the screen', async () => {
+  assert.deepEqual(await A['radar.scan']({ productId: 'keephoa' }), { started: false, fallback: true });
 });
 
 test('scan is due on schedule only for products switched on', () => {

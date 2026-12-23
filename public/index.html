@@ -77,7 +77,7 @@ pre.foot{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.5
 .hide{display:none!important}
 .toast{position:fixed;bottom:18px;right:18px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:420px;z-index:9;box-shadow:0 4px 20px rgba(0,0,0,.2)}
 .gate{max-width:420px;margin:12vh auto;padding:0 16px}
-code{font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:1px 5px;border-radius:4px}
+code{overflow-wrap:anywhere;font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:1px 5px;border-radius:4px}
 @media (max-width:860px){
   .shell{grid-template-columns:1fr}
   nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:10px}
@@ -85,7 +85,10 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:1px
   main{padding:16px}
   .grid2,.grid3,.mail-card{grid-template-columns:1fr}
   .row > .grow-text{flex-basis:100%}
-  table{display:block;overflow-x:auto}
+  table{display:block;overflow-x:auto;max-width:100%}
+  main,.card,.grid2>*,.grid3>*{min-width:0}
+  .pill{white-space:normal}
+  .seg{flex-wrap:wrap}
 }
 </style>
 </head>
@@ -93,7 +96,7 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:1px
 <div id="gate" class="gate hide">
   <div class="card">
     <h2>Client Engine</h2>
-    <p class="sub">Enter the app key you set as <code>APP_KEY</code> in Netlify.</p>
+    <p class="sub">Enter the app key you set as <code>APP_KEY</code> in Cloudflare.</p>
     <input id="keyIn" type="password" autocomplete="current-password" placeholder="App key">
     <div class="row" style="margin-top:12px"><button class="btn primary" id="keyBtn">Open</button><span id="keyErr" class="muted small"></span></div>
   </div>
@@ -102,7 +105,9 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:1px
 <div id="app" class="shell hide">
   <nav id="nav">
     <div class="logo"><i></i>Client Engine</div>
-    <button data-view="today">Today</button>
+    <button data-view="five">Daily five</button>
+    <span id="autoNav" style="display:contents">
+    <button data-view="today">Autopilot</button>
     <button data-view="find">Find people</button>
     <button data-view="prospects">Prospects</button>
     <button data-view="queue">Queue <span class="count hide" id="nQueue"></span></button>
@@ -110,13 +115,14 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:1px
     <button data-view="replies">Replies <span class="count hide" id="nReplies"></span></button>
     <button data-view="conversations">Conversations <span class="count hide" id="nConv"></span></button>
     <button data-view="results">Results</button>
+    </span>
     <div class="grow"></div>
-    <button data-view="products">Products</button>
+    <button data-view="products" id="navProducts">Products</button>
     <button data-view="settings">Settings</button>
   </nav>
   <main>
     <header class="top">
-      <h1 id="title">Today</h1>
+      <h1 id="title">Daily five</h1>
       <div class="seg" id="productSeg"></div>
     </header>
     <div id="view"></div>
@@ -134,7 +140,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = { get(k, d) { try { const v = localStorage.getItem('ce.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
                 set(k, v) { try { localStorage.setItem('ce.' + k, JSON.stringify(v)); } catch {} } };
 let KEY = store.get('key', '');
-const S = { view: store.get('view', 'today'), product: store.get('product', 'pdfmacro'), setup: null, products: [], senders: [], tokens: {}, sending: {}, busy: false };
+const S = { view: store.get('view', 'five'), product: store.get('product', 'pdfmacro'), setup: null, products: [], senders: [], tokens: {}, sending: {}, busy: false };
 
 function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hide'), ms); }
 
@@ -162,17 +168,23 @@ async function boot() {
   $('#gate').classList.add('hide'); $('#app').classList.remove('hide');
   S.products = S.setup.products || []; S.senders = S.setup.senders || [];
   if (!S.products.find(p => p.id === S.product)) S.product = S.products[0]?.id;
-  renderProductSeg(); go(S.view);
+  showNav(); renderProductSeg(); go(S.view);
   refreshBadges();
 }
 
+// The autopilot screens stay out of the way until automatic work is switched on.
+function showNav() {
+  const on = !!S.setup?.automation?.on;
+  $('#autoNav').classList.toggle('hide', !on); $('#navProducts').classList.toggle('hide', !on);
+  if (!on && !['five', 'settings'].includes(S.view)) S.view = 'five';
+}
 function renderProductSeg() {
   $('#productSeg').innerHTML = S.products.map(p => `<button data-p="${p.id}" class="${p.id === S.product ? 'on' : ''}">${esc(p.name)}${p.paused ? ' ⏸' : ''}</button>`).join('');
   $('#productSeg').querySelectorAll('button').forEach(b => b.onclick = () => { S.product = b.dataset.p; store.set('product', S.product); renderProductSeg(); go(S.view); refreshBadges(); });
 }
 $('#nav').querySelectorAll('button[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
 
-const TITLES = { today: 'Today', find: 'Find people', prospects: 'Prospects', queue: 'Queue', send: 'Send', replies: 'Replies', conversations: 'Conversations', results: 'Results', products: 'Products', settings: 'Settings' };
+const TITLES = { five: 'Daily five', today: 'Autopilot', find: 'Find people', prospects: 'Prospects', queue: 'Queue', send: 'Send', replies: 'Replies', conversations: 'Conversations', results: 'Results', products: 'Products', settings: 'Settings' };
 async function go(view) {
   S.view = view; store.set('view', view);
   $('#nav').querySelectorAll('button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
@@ -183,14 +195,13 @@ async function go(view) {
     return;
   }
   $('#title').textContent = TITLES[view];
-  $('#productSeg').classList.toggle('hide', view === 'settings');
+  $('#productSeg').classList.toggle('hide', view === 'settings' || view === 'five');
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
   try { await VIEWS[view](); } catch (e) { $('#view').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
-  if (S.setup?.schemaUpdate) $('#view').insertAdjacentHTML('afterbegin', `<div class="note bad">The database needs a small update for link tracking. In Supabase, open <b>SQL Editor</b>, paste the whole of <code>schema.sql</code> from GitHub and press <b>Run</b> (it's safe to run again, nothing is lost). Then reload this page.</div>`);
 }
 
 async function refreshBadges() {
-  if (!S.products.length) return;
+  if (!S.products.length || !S.setup?.automation?.on) return;
   try {
     const [q, r, c] = await Promise.all([api('queue.list', { productId: S.product }), api('replies.list', { productId: S.product }), api('radar.queue', { productId: S.product })]);
     const nq = q.messages.length, nr = r.replies.length, nc = c.rows.length;
@@ -228,36 +239,75 @@ const readFile = f => new Promise((ok, no) => { const r = new FileReader(); r.on
 
 // ---------------------------------------------------------------- Setup (database not connected yet)
 const VIEWS = {};
-const ENV_HELP = {
-  APP_KEY: ['The password for this app', true], SUPABASE_URL: ['Supabase > Project settings > API > Project URL', true],
-  SUPABASE_SERVICE_KEY: ['Supabase > Project settings > API > the service_role key (secret)', true],
-  OPENAI_API_KEY: ['Writes and checks the emails', true], GOOGLE_SA_EMAIL: ['Google service account that sends from your Workspace inboxes', false],
-  GOOGLE_SA_KEY: ["That service account's private key", false], DIGEST_TO: ['Your own address, for the 9am summary', false],
-  PURCHASE_SECRET: ['Lets your products report signups and sales', false], XAI_API_KEY: ['Grok, for Conversations', false],
-};
 VIEWS.setup = async () => {
-  const s = S.setup || {}, env = s.env || {};
-  const needDb = !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY;
-  const noTables = /can't see the tables|isn't allowed to use the tables/i.test(s.dbError || '');
-  const otherErr = s.dbError && !needDb && !noTables;
-  $('#view').innerHTML = `
-    <div class="note warn"><b>The database isn't connected yet, so there's nothing to show.</b> ${s.dbError ? esc(s.dbError) : ''}
-      ${s.dbRaw && s.dbRaw !== s.dbError ? `<div class="small mono" style="margin-top:6px;opacity:.8">Supabase said: ${esc(s.dbRaw)}</div>` : ''}
-      ${s.keyKind ? `<div class="small" style="margin-top:6px">The app is using project <b>${esc(s.dbHost || '?')}</b> with a <b>${{ secret: 'secret key (correct)', service_role: 'service_role key (correct)', publishable: 'publishable key (wrong: use the secret key)', anon: 'anon key (wrong: use the secret or service_role key)', none: 'missing key', unknown: 'key it does not recognise' }[s.keyKind]}</b>.</div>` : ''}</div>
-    <div class="card"><h2>Steps</h2>
-      <table>
-        <tr><td>1. Create a Supabase project (separate from your other apps)</td><td>${needDb ? '<span class="pill">Can\'t tell yet</span>' : '<span class="pill good">Done</span>'}</td></tr>
-        <tr><td>2. In Netlify, add <code>SUPABASE_URL</code> (the Project URL) and <code>SUPABASE_SERVICE_KEY</code> (the secret key), scope including Functions, then Deploys > Trigger deploy</td><td>${needDb ? '<span class="pill warn">To do: the app can\'t see them yet</span>' : otherErr ? '<span class="pill bad">See the message above</span>' : '<span class="pill good">Done</span>'}</td></tr>
-        <tr><td>3. In Supabase, SQL Editor > New query: paste all of <code>schema.sql</code> from the GitHub repo and press Run</td><td>${needDb || otherErr ? '<span class="pill">After step 2</span>' : noTables ? '<span class="pill warn">To do</span>' : '<span class="pill good">Done</span>'}</td></tr>
-        <tr><td>4. Press Check again</td><td><button class="btn small primary" id="recheck">Check again</button></td></tr>
-      </table>
-    </div>
-    <div class="card"><h2>Netlify variables</h2>
-      <table>${Object.entries(ENV_HELP).map(([k, [help, req]]) => `<tr><td><code>${k}</code></td><td>${env[k] ? '<span class="pill good">Set</span>' : req ? '<span class="pill bad">Missing</span>' : '<span class="pill">Later</span>'}</td><td class="small muted">${help}</td></tr>`).join('')}</table>
-      <p class="small muted">After adding or changing a variable, redeploy (Deploys > Trigger deploy > Deploy site). Variables reach the app only after a new deploy.</p>
-    </div>`;
+  $('#view').innerHTML = `<div class="note bad"><b>The database didn't answer.</b> ${esc(S.setup?.dbError || '')}</div>
+    <div class="card"><p class="sub">In Cloudflare, open this Worker, then Bindings. There should be a D1 database with the name <code>DB</code>. The app makes its own tables.</p><button class="btn primary" id="recheck">Check again</button></div>`;
   $('#recheck').onclick = async () => { $('#recheck').disabled = true; await boot(); };
 };
+
+// ---------------------------------------------------------------- Daily five
+VIEWS.five = async () => {
+  const d = await api('five.list'), open = store.get('fopen', '');
+  const signed = r => r.body + (channel(r.contact) === 'email' && d.footer ? '\n\n--\n' + d.footer : '');
+  const count = (label, rows) => rows.length ? `<h3>${label}</h3><table><tr><th>Offer</th><th class="num">Sent</th><th class="num">Replied</th><th class="num">Yes</th></tr>
+    ${rows.map(o => `<tr><td>${esc(o.offer)}${o.change ? ' <span class="pill bad">30 sent, no reply: change the message</span>' : ''}</td><td class="num">${o.sent}</td><td class="num">${o.replied}</td><td class="num">${o.yes}</td></tr>`).join('')}</table>` : '';
+  const openBtn = r => { const t = encodeURIComponent(signed(r).replace(/\n/g, '\r\n')), c = channel(r.contact);
+    return c === 'email' ? `<a class="btn primary" href="mailto:${encodeURIComponent(r.contact)}?subject=${encodeURIComponent(r.subject || '')}&body=${t}">Open in email</a>`
+      : c === 'phone' ? `<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://wa.me/${r.contact.replace(/\D/g, '')}?text=${encodeURIComponent(r.body)}">Open WhatsApp</a>`
+      : `<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(r.contact)}" data-copyfirst>Copy and open page</a>`; };
+  const done = Math.min(d.sentToday, d.perDay);
+  $('#view').innerHTML = `
+    <div class="card"><div class="row"><div style="flex:1"><h2>${d.weekend ? "It's the weekend. Nothing to send." : done >= d.perDay ? 'Done for today.' : d.today.length ? `${done} of ${d.perDay} sent today` : 'Nobody to write to today'}</h2>
+      <p class="sub" style="margin:0">${d.weekend ? 'The next five are here on Monday.' : done >= d.perDay ? 'Stop here and come back tomorrow.' : d.today.length ? 'Open each one, read it, send it yourself, then press Sent.' : d.later ? `The next ones start on ${esc(d.later)}.` : 'Add people below.'}</p></div>
+      <span class="small muted">${d.waiting} waiting</span></div></div>
+    ${!d.footer ? `<div class="note warn"><b>Add your name and postal address once.</b> US law asks for it on business emails, with a way to say no. It goes under every email.
+      <textarea id="fFoot" style="margin-top:8px;min-height:100px" placeholder="Your name, business&#10;Postal address&#10;Reply &quot;no&quot; and I won't write again."></textarea><button class="btn small" id="fFootSave" style="margin-top:8px">Save</button></div>` : ''}
+    ${d.today.map(r => `<div class="card" data-id="${r.id}">
+      <div class="row"><b style="font-size:16px">${esc(r.name)}</b><span class="pill">${esc(r.offer)}</span></div><p class="small muted" style="margin:2px 0 8px;overflow-wrap:anywhere">${esc(r.contact)}</p>
+      ${channel(r.contact) === 'email' ? `<input data-e="subject" aria-label="Subject" value="${esc(r.subject)}" style="margin-bottom:8px">` : ''}
+      <textarea class="mail" data-e="body" aria-label="Message">${esc(r.body)}</textarea>
+      <div class="row" style="margin-top:10px">${openBtn(r)}<button class="btn" data-m="sent">Sent</button><span style="flex:1"></span><button class="btn small" data-copy>Copy</button><button class="btn small" data-m="skip">Skip</button></div></div>`).join('')}
+    ${d.followUp.length ? `<div class="card"><h2>One reminder each</h2><p class="sub">Sent a week ago, no reply yet. Reply once in the same email, then leave them alone.</p>
+      ${d.followUp.map(r => `<div class="row" data-id="${r.id}" style="padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:150px"><b>${esc(r.name)}</b><br><span class="small muted">${esc(r.contact)}</span></span><button class="btn small" data-remind="${esc(r.name)}">Copy reminder</button><button class="btn small" data-m="followed">Sent</button></div>`).join('')}</div>` : ''}
+    ${d.open.length ? `<div class="card"><h2>Waiting for answers</h2><p class="sub">Press what happened when someone writes back.</p>
+      ${d.open.map(r => `<div data-id="${r.id}" style="padding:10px 0;border-top:1px solid var(--line)"><b>${esc(r.name)}</b> <span class="small muted">${esc(r.offer)}, sent ${fmtDate(r.sent_at)}</span> ${r.status === 'replied' ? '<span class="pill good">Replied</span>' : ''}
+        <div class="row" style="margin-top:6px;gap:6px">${r.status === 'sent' ? '<button class="btn small" data-m="replied">Replied</button>' : ''}<button class="btn small" data-m="yes">Yes</button><button class="btn small" data-m="no">No</button><button class="btn small danger" data-m="stop">Don't contact again</button>${r.status === 'sent' ? '<button class="btn small" data-m="unsent">Not sent</button>' : ''}</div></div>`).join('')}</div>` : ''}
+    ${d.all.length ? `<div class="card"><h2>Friday count</h2>${count('This week', d.week)}${count('Since the start', d.all)}</div>` : ''}
+    <div class="card"><h2>Add people</h2>
+      <div class="grid2"><div><label>Offer</label><input id="aOffer" list="aOffers" placeholder="Automatic videos"><datalist id="aOffers">${[...new Set([...d.upcoming, ...d.open, ...d.all].map(x => x.offer))].map(o => `<option value="${esc(o)}">`).join('')}</datalist></div>
+        <div><label>Name</label><input id="aName"></div><div><label>Email, web link or +phone</label><input id="aContact"></div><div><label>Subject <small>emails only</small></label><input id="aSubject"></div></div>
+      <label>Message</label><textarea id="aBody"></textarea>
+      <label>Not before <small>optional</small></label><input id="aFrom" type="date">
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="aAdd">Add</button></div>
+      <details style="margin-top:14px" ${open === 'csv' ? 'open' : ''}><summary>Add a whole list</summary>
+        <p class="small muted">A CSV file with the columns offer, name, contact, subject, message, send_from.</p><input type="file" id="aFile" accept=".csv,text/csv,text/plain"></details>
+      <div id="aLog"></div></div>
+    ${d.footer ? `<div class="card"><h2>Under every email</h2><textarea id="fFoot" style="min-height:100px">${esc(d.footer)}</textarea><button class="btn small" id="fFootSave" style="margin-top:8px">Save</button></div>` : ''}`;
+  const all = [...d.today, ...d.followUp, ...d.open], rowOf = el => all.find(r => r.id === el.closest('[data-id]').dataset.id);
+  const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Copied.'); } catch { toast('Could not copy. Select the text and copy it.'); } };
+  $('#view').querySelectorAll('[data-e]').forEach(el => el.oninput = () => {
+    const r = rowOf(el), box = el.closest('[data-id]'); r[el.dataset.e] = el.value; r.dirty = true;
+    const a = box.querySelector('a.btn.primary'); const tmp = document.createElement('div'); tmp.innerHTML = openBtn(r); a.href = tmp.firstElementChild.href;
+  });
+  const keep = async r => { if (r.dirty) { await api('five.edit', { id: r.id, subject: r.subject ?? undefined, body: r.body }); r.dirty = false; } };
+  $('#view').querySelectorAll('[data-e]').forEach(el => el.onchange = () => keep(rowOf(el)).catch(e => toast(e.message)));
+  $('#view').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(signed(rowOf(b))));
+  $('#view').querySelectorAll('[data-copyfirst]').forEach(a => a.addEventListener('click', () => copy(rowOf(a).body)));
+  $('#view').querySelectorAll('[data-remind]').forEach(b => b.onclick = () => copy('Hi, just checking this reached you. If it is not useful, no problem, and I will not write again.'));
+  $('#view').querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { const r = rowOf(b); await keep(r); await api('five.mark', { id: r.id, what: b.dataset.m }); if (b.dataset.m === 'yes') toast('A yes! Answer them today.'); await go('five'); } catch (e) { toast(e.message); b.disabled = false; }
+  });
+  $('#fFootSave').onclick = async () => { try { await api('five.footer', { footer: $('#fFoot').value }); toast('Saved.'); go('five'); } catch (e) { toast(e.message); } };
+  const add = async rows => {
+    const r = await api('five.add', { rows });
+    const msg = `<div class="note ${r.problems.length ? 'warn' : 'good'}">Added ${r.added}.${r.problems.length ? ' Not added:<br>' + r.problems.map(esc).join('<br>') : ''}</div>`;
+    if (r.added) await go('five'); $('#aLog').innerHTML = msg;
+  };
+  $('#aAdd').onclick = async () => { try { await add([{ offer: $('#aOffer').value, name: $('#aName').value, contact: $('#aContact').value, subject: $('#aSubject').value, body: $('#aBody').value, send_from: $('#aFrom').value }]); } catch (e) { toast(e.message); } };
+  $('#aFile').onchange = async e => { try { await add(parseCSV(await readFile(e.target.files[0])).rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.toLowerCase(), v])))); } catch (x) { toast(x.message); } };
+};
+const channel = c => /^https?:/i.test(c) ? 'link' : /^\+/.test(c) ? 'phone' : 'email';
 
 // ---------------------------------------------------------------- Today
 VIEWS.today = async () => {
@@ -272,7 +322,7 @@ VIEWS.today = async () => {
   const missing = [];
   if (!p.from_name || !p.postal_address) missing.push(`your name and postal address on <a href="#" data-go="products">Products</a>`);
   if (!mySenders.length) missing.push(`a sending inbox in <a href="#" data-go="settings">Settings</a>`);
-  if (mySenders.some(s => s.mode !== 'browser') && !ap.serverGmail) missing.push(`the Google service account (<code>GOOGLE_SA_EMAIL</code> and <code>GOOGLE_SA_KEY</code>) in Netlify`);
+  if (mySenders.some(s => s.mode !== 'browser') && !ap.serverGmail) missing.push(`the Google service account (<code>GOOGLE_SA_EMAIL</code> and <code>GOOGLE_SA_KEY</code>) in Cloudflare`);
   $('#view').innerHTML = `
     ${p.paused ? `<div class="note bad"><b>Sending is paused.</b> ${esc(p.paused_reason || '')} <button class="btn small" id="resume">Resume sending</button></div>` : ''}
     ${missing.length ? `<div class="note warn">Before ${esc(p.name)} can send, add ${missing.join(' and ')}.</div>` : ''}
@@ -624,7 +674,7 @@ function wireMailCards(msgs) {
 const SCOPES = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly';
 function connectInbox(email) {
   return new Promise((ok, no) => {
-    if (!S.setup.googleClientId) return no(new Error('GOOGLE_CLIENT_ID is not set in Netlify.'));
+    if (!S.setup.googleClientId) return no(new Error('GOOGLE_CLIENT_ID is not set in Cloudflare.'));
     if (!window.google?.accounts?.oauth2) return no(new Error('Google sign-in did not load. Check your connection and reload.'));
     const client = google.accounts.oauth2.initTokenClient({
       client_id: S.setup.googleClientId, scope: SCOPES, hint: email, prompt: '',
@@ -850,7 +900,7 @@ VIEWS.conversations = async () => {
   const on = Object.entries(rd.sources || {}).filter(([, v]) => v).map(([k]) => PLATFORM[k]);
   const caps = Object.entries(q.sentToday).filter(([, n]) => n > 0);
   $('#view').innerHTML = `
-    ${!st.xai ? `<div class="note warn">Add <code>XAI_API_KEY</code> in Netlify to start looking for conversations.</div>` : ''}
+    ${!st.xai ? `<div class="note warn">Add <code>XAI_API_KEY</code> in Cloudflare to start looking for conversations.</div>` : ''}
     ${!rd.on ? `<div class="note">Conversations are off for ${esc(p.name)}. Turn them on under <a href="#" data-go="products">Products</a>.</div>` : ''}
     <div class="card">
       <div class="row"><div class="grow-text" style="flex:1"><h2>People asking for help</h2>
@@ -940,7 +990,7 @@ async function startLook(p) {
   try {
     const r = await api('radar.scan', { productId: p.id });
     if (r.started) return pollLook();
-    // No background functions on this Netlify plan: one site at a time from this tab.
+    // One site at a time from this tab, so you can watch it.
     const sites = Object.entries(p.radar?.sources || {}).filter(([, v]) => v).map(([k]) => k);
     for (let i = 0; i < sites.length; i++) {
       log.textContent += `\nLooking on ${PLATFORM[sites[i]]}…`;
@@ -1047,8 +1097,8 @@ VIEWS.products = async () => {
           <label>Forum sites <small>up to 5 domains</small></label><textarea data-r="forumDomains" style="min-height:50px">${esc((rd.forumDomains || []).join('\n'))}</textarea></div>
       </div>
       <div class="grid2">
-        <div><label>What they use today <small>competitors and workarounds, one per line</small></label><textarea data-r="competitors" style="min-height:70px">${esc((rd.competitors || []).join('\n'))}</textarea></div>
-        <div><label>Your voice <small>paste 2 or 3 things you've written, so replies sound like you</small></label><textarea data-r="voice" style="min-height:70px">${esc(rd.voice || '')}</textarea></div>
+        <div><label>What they use today <small>competitors and workarounds, one per line</small></label><textarea data-r="competitors" style="min-height:100px">${esc((rd.competitors || []).join('\n'))}</textarea></div>
+        <div><label>Your voice <small>paste 2 or 3 things you've written, so replies sound like you</small></label><textarea data-r="voice" style="min-height:100px">${esc(rd.voice || '')}</textarea></div>
       </div>
       ${rd.lastScanAt ? `<p class="small muted">Last looked ${fmtTime(rd.lastScanAt)}: ${esc(rd.lastScanSummary || '')}</p>` : ''}
     </div>
@@ -1077,6 +1127,12 @@ VIEWS.settings = async () => {
   const rows = S.senders.length ? S.senders : [{ email: '', product_id: S.product, segment: '', daily_cap: 10 }];
   $('#view').innerHTML = `
     ${s.dbError ? `<div class="note bad">${esc(s.dbError)}</div>` : ''}
+    <div class="card"><h2>Automatic work</h2>
+      <p class="sub">Off: nothing is read, written or sent unless you press a button. On: the app writes emails and sends the approved ones from your sending inboxes, on weekdays in US business hours.</p>
+      <label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoOn" style="width:auto" ${s.automation?.on ? 'checked' : ''}> Automatic work is on</label>
+      <label class="${s.automation?.on ? '' : 'hide'}" style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoWarm" style="width:auto" ${s.automation?.warmup ? 'checked' : ''}> Let my sending inboxes email each other to warm up <small>(Google's rules discourage this)</small></label>
+    </div>
+    <span class="${s.automation?.on ? '' : 'hide'}">
     <div class="card"><h2>Sending inboxes</h2>
       <p class="sub">Google Workspace inboxes on your separate sending domains (never pdfmacro.com, keephoa.com or ringsparrow.com). Each belongs to one product, and optionally one segment. New inboxes warm up on their own for 14 days (they need a partner inbox on another domain), then cold email starts at 5 a day and rises by 2 every 3 days up to the maximum you set. 25 is a safe maximum.</p>
       <table id="sTbl"><tr><th>Inbox</th><th>Product</th><th>Segment</th><th>Sends</th><th class="num">Max a day</th><th></th></tr>
@@ -1100,6 +1156,7 @@ VIEWS.settings = async () => {
       <label>Never use these words in replies <small>comma separated</small></label><input data-rs="bannedPhrases" value="${esc(rs.settings.bannedPhrases.join(', '))}">
       <div class="row" style="margin-top:10px"><button class="btn primary" id="rsSave">Save</button><span class="small muted">This month: ${rs.usage.requests} Grok calls, ${rs.usage.xPostsFetched} X posts read, ${rs.usage.webSearchCalls} web searches.</span></div>
     </div>
+    </span>
     <div class="card"><h2>Do-not-contact list</h2>
       <p class="sub">Shared by every product, for ever. Opt-outs, bounces and complaints land here on their own.</p>
       <div class="row"><input id="supIn" placeholder="name@example.com" style="flex:1"><button class="btn" id="supAdd">Add</button></div>
@@ -1109,9 +1166,7 @@ VIEWS.settings = async () => {
     <div class="card"><h2>Setup check</h2>
       <table>
         ${envRow('APP_KEY', 'The password for this app')}
-        ${envRow('SUPABASE_URL', 'Supabase > Project settings > API > Project URL')}
-        ${envRow('SUPABASE_SERVICE_KEY', 'Supabase > Project settings > API > service_role key (secret)')}
-        ${envRow('OPENAI_API_KEY', 'Writes and checks the emails. Model: ' + esc(s.model || ''))}
+        ${s.automation?.on ? `${envRow('OPENAI_API_KEY', 'Writes and checks the emails. Model: ' + esc(s.model || ''))}
         ${envRow('XAI_API_KEY', 'Grok, for Conversations: searches Reddit, X, LinkedIn and forums, and drafts replies')}
         ${envRow('BSKY_HANDLE', 'Optional: BSKY_HANDLE and BSKY_APP_PASSWORD turn on Bluesky search')}
         ${envRow('GOOGLE_SA_EMAIL', 'Service account that sends on its own from your Workspace inboxes')}
@@ -1119,8 +1174,8 @@ VIEWS.settings = async () => {
         ${envRow('DIGEST_TO', 'Your own address, for the 9am summary and hot-lead alerts')}
         ${envRow('PURCHASE_SECRET', 'Lets your products report signups and purchases, so they are credited to the email that brought them')}
         ${envRow('TRACK_DOMAIN', 'Click tracking: a subdomain of a sending domain pointed at this site, e.g. go.getkeephoa.com. Without it, links still carry ?ref= so signups are credited, but clicks are not counted')}
-        ${envRow('GOOGLE_CLIENT_ID', 'Optional: only for inboxes set to send from this browser')}
-        <tr><td>Database</td><td>${s.dbError ? '<span class="pill bad">Not ready</span>' : '<span class="pill good">Ready</span>'}</td><td class="small muted">Run schema.sql once in the Supabase SQL Editor</td></tr>
+        ${envRow('GOOGLE_CLIENT_ID', 'Optional: only for inboxes set to send from this browser')}` : ''}
+        <tr><td>Database</td><td>${s.dbError ? '<span class="pill bad">Not ready</span>' : '<span class="pill good">Ready</span>'}</td><td class="small muted">Cloudflare D1. The app makes its own tables</td></tr>
       </table>
       <div class="row" style="margin-top:12px"><button class="btn" id="theme">Theme: ${store.get('theme', 'auto')}</button><button class="btn" id="signout">Forget app key on this browser</button></div>
     </div>`;
@@ -1162,6 +1217,9 @@ VIEWS.settings = async () => {
     $('#view').querySelectorAll('[data-rs]').forEach(el => { out[el.dataset.rs] = el.dataset.rs === 'bannedPhrases' ? el.value.split(',').map(x => x.trim()).filter(Boolean) : el.type === 'number' ? Number(el.value) : el.value.trim(); });
     try { await api('radar.settings.save', { settings: out }); toast('Saved.'); } catch (e) { toast(e.message); }
   };
+  const setAuto = async patch => { try { await api('automation.set', patch); await boot(); } catch (e) { toast(e.message); } };
+  $('#autoOn').onchange = e => { if (e.target.checked && !confirm('Turn automatic work on? Approved emails will be sent for you.')) { e.target.checked = false; return; } setAuto({ on: e.target.checked }); };
+  $('#autoWarm').onchange = e => setAuto({ warmup: e.target.checked });
   $('#supAdd').onclick = async () => { const e = $('#supIn').value.trim(); if (!e) return; await api('suppress.add', { email: e, reason: 'added by you' }); go('settings'); };
   $('#theme').onclick = () => { const order = ['auto', 'light', 'dark']; const t = order[(order.indexOf(store.get('theme', 'auto')) + 1) % 3]; store.set('theme', t); applyTheme(); go('settings'); };
   $('#signout').onclick = () => { store.set('key', ''); KEY = ''; showGate(); };

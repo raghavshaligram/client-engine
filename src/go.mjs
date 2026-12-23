@@ -1,9 +1,8 @@
 // Tracked links. /go/<code> counts the click (people only, not link checkers) and sends them on with ?ref=ce_<code>
 // so the product's site can report a signup. The code belongs to a Conversations reply or to an emailed person.
-import { db } from '../lib/db.mjs';
-import { isHuman, logEvent, targetFor } from '../lib/track.mjs';
+import { db } from './lib/db.mjs';
+import { isHuman, logEvent, targetFor } from './lib/track.mjs';
 
-export const config = { path: '/go/:slug' };
 
 const go = location => new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 

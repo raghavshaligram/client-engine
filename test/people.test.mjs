@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { fakeDb, fakeOpenAI, installFetch } from './fakes.mjs';
-import { readPeople, peopleLinks, chooseOwner } from '../netlify/lib/people.mjs';
+import { readPeople, peopleLinks, chooseOwner } from '../src/lib/people.mjs';
 
 Object.assign(process.env, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_KEY: 'svc', OPENAI_API_KEY: 'sk', APP_KEY: 'k', ALLOW_PRIVATE: '1' });
 const db = fakeDb();
 installFetch({ db, ai: fakeOpenAI(), passthrough: true, testHosts: true });
-const { actions: A } = await import('../netlify/lib/actions.mjs');
+const { actions: A } = await import('../src/lib/actions.mjs');
 
 const TEAM = `<h1>Meet the studio</h1>
   <div class="card"><h3>Maya Fernhill</h3><span>Founder &amp; Creative Director</span></div>

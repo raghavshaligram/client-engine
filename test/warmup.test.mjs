@@ -68,9 +68,9 @@ globalThis.fetch = async (url, init = {}) => {
   return Response.json({ error: { message: 'unmocked ' + p } }, { status: 404 });
 };
 
-const { actions: A } = await import('../netlify/lib/actions.mjs');
-const W = await import('../netlify/lib/warmup.mjs');
-const AP = await import('../netlify/lib/autopilot.mjs');
+const { actions: A } = await import('../src/lib/actions.mjs');
+const W = await import('../src/lib/warmup.mjs');
+const AP = await import('../src/lib/autopilot.mjs');
 const DAY = 86_400_000;
 const T0 = new Date('2026-10-13T15:00:00Z'); // a Tuesday, 10am Central
 const OPEN = { open: true, slotsLeft: 1 }, CLOSED = { open: false, slotsLeft: 0 };

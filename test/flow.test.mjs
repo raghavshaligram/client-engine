@@ -12,7 +12,7 @@ process.env.ALLOW_PRIVATE = '1';
 
 const db = fakeDb(), ai = fakeOpenAI();
 installFetch({ db, ai, passthrough: true, testHosts: true });
-const { default: handler, _actions: A } = await import('../netlify/functions/api.mjs');
+const { default: handler, _actions: A } = await import('../src/api.mjs');
 
 // A tiny local "website" for the researcher to read.
 const site = http.createServer((req, res) => {
@@ -194,7 +194,7 @@ test('replies: interested stops the sequence; opt-out suppresses everywhere', as
 });
 
 test('reply labels: bounce, auto-reply, not now', async () => {
-  const { quickLabel } = await import('../netlify/lib/brain.mjs');
+  const { quickLabel } = await import('../src/lib/brain.mjs');
   assert.equal(quickLabel({ from: 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>', subject: 'Delivery Status Notification (Failure)', body: '' }), 'bounce');
   assert.equal(quickLabel({ from: 'a@b.com', subject: 'Automatic reply: hi', body: '' }), 'auto_reply');
   assert.equal(quickLabel({ from: 'a@b.com', subject: 'Re: hi', body: 'stop\n\nOn Tue...' }), 'unsubscribe');
@@ -238,7 +238,7 @@ test('KeepHOA registry import: one email + one follow-up, reason line in footer'
   const msg = list.messages.find(m => m.prospect.name === 'Maple Court HOA');
   assert.match(msg.footer, /Colorado public HOA registry/);
   // KeepHOA link carries a tracking tag; RingSparrow's does not.
-  const { landingLink } = await import('../netlify/lib/brain.mjs');
+  const { landingLink } = await import('../src/lib/brain.mjs');
   const kp = db.T.products.find(p => p.id === 'keephoa'), rp = db.T.products.find(p => p.id === 'ringsparrow');
   assert.match(landingLink(kp, 'colorado'), /utm_campaign=colorado/);
   assert.doesNotMatch(landingLink(rp, 'trades'), /utm_/);

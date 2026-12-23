@@ -6,9 +6,9 @@ import { fakeDb, fakeOpenAI, installFetch } from './fakes.mjs';
 Object.assign(process.env, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_KEY: 'svc', OPENAI_API_KEY: 'sk', APP_KEY: 'k', PURCHASE_SECRET: 'buy', TRACK_DOMAIN: 'https://Go.GetKeepHOA.com/' });
 const db = fakeDb();
 installFetch({ db, ai: fakeOpenAI() });
-const { actions: A } = await import('../netlify/lib/actions.mjs');
-const T = await import('../netlify/lib/track.mjs');
-const { default: go } = await import('../netlify/functions/go.mjs');
+const { actions: A } = await import('../src/lib/actions.mjs');
+const T = await import('../src/lib/track.mjs');
+const { default: go } = await import('../src/go.mjs');
 
 await A['setup.status']();
 const product = db.T.products.find(p => p.id === 'keephoa');
@@ -73,7 +73,7 @@ test('results show clicks, signups and who clicked', async () => {
 });
 
 test('emails with a link get the tracked one; emails without stay link-free', async () => {
-  const { writeEmail } = await import('../netlify/lib/brain.mjs');
+  const { writeEmail } = await import('../src/lib/brain.mjs');
   const fake = globalThis.fetch;
   globalThis.fetch = async (u, i) => String(u).includes('openai') ? Response.json({ choices: [{ message: { content: JSON.stringify({ subject: 's', body: 'Hi. Look: {{LINK}}\nRaghav' }) } }] }) : fake(u, i);
   const d = await writeEmail({ product: { ...product, rules: { ...product.rules, links: [0, 0, 1] } }, prospect: p(), step: 3, angle: 'handoff', link: 'https://go.getkeephoa.com/go/abcdefgh' });

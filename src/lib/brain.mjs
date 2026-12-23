@@ -4,7 +4,7 @@ const MODEL = () => process.env.OPENAI_MODEL || 'gpt-4.1-mini';
 
 export async function ai(system, user, { temperature = 0.4 } = {}) {
   const key = process.env.OPENAI_API_KEY;
-  if (!key) throw new Error('OPENAI_API_KEY is not set in Netlify environment variables');
+  if (!key) throw new Error('OPENAI_API_KEY is not set in Cloudflare');
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
@@ -138,7 +138,7 @@ export async function checkEmail({ product, prospect, draft }) {
 export const PASS_SCORE = 7;
 
 // One write + check pass. The server calls it at most twice per email (rewrite once, then give up),
-// one pass per request so no request runs past Netlify's time limit.
+// one pass per request so no request runs past the time limit.
 export async function draftOnce(args) {
   const d = await writeEmail(args);
   if (d.skip) return d;

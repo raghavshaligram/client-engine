@@ -1,41 +1,60 @@
 # Client Engine
 
-Finds prospects for PDFMacro, KeepHOA and RingSparrow, reads their websites, writes one checked email at a time, sends from your Google Workspace inboxes, follows up, reads replies and learns which angle wins. Once set up it runs on its own: you answer interested replies and read a 9am summary.
+One Cloudflare Worker with two parts:
 
-## How the autopilot runs
+1. **Daily five** (what you use): five personal messages a day, weekdays only. The app keeps the list, opens each message ready in your own email or WhatsApp, and counts sent, replied and yes per offer. It never sends anything itself.
+2. **Autopilot** (off until you switch it on in Settings): finds prospects, writes and checks emails, sends the ones you approved from Google Workspace inboxes, reads replies, and looks for people asking for help.
 
-| What | Where | When |
-|---|---|---|
-| Find businesses (Google Maps scraper) | Your computer, Windows scheduled task | 1:30am nightly, only for products with fewer than 150 people ready |
-| KeepHOA: Virginia association list | Netlify, `sources-weekly` (your computer as fallback) | Mondays. Keeps volunteer addresses only; new associations only after the first run |
-| KeepHOA: Texas HOA certificates | Your computer, same nightly job (OCR in Docker) | 200 certificates a night, volunteer addresses only |
-| Read websites, write and check drafts | Netlify, `autopilot-research` | Every 10 minutes |
-| Approve drafts | Netlify | You approve the first 50 first emails per product. After that, once you're editing fewer than 15%, drafts scored 8+ go out on their own |
-| Warm up new inboxes | Netlify, `autopilot-send` | 14 days of inbox-to-inbox emails and replies, then it keeps going at 8 a day |
-| Send and follow up | Netlify, `autopilot-send` | Every 10 minutes, weekdays 8am to 5pm US Central. Cold email starts at 5 a day after warm-up and rises by 2 every 3 days up to your maximum |
-| Read replies | Netlify, `autopilot-send` | Every 10 minutes. Opt-outs, bounces and "not now" are handled; interested replies email you straight away |
-| Conversations: find people asking for help | Netlify, `radar-schedule` → `radar-scan-background` | Every 6 hours (Settings). Grok searches Reddit, forums, X, LinkedIn, Hacker News, Bluesky; you post the replies yourself |
-| Morning summary | Netlify, `autopilot-digest` | 9:00am India time |
-| Mark customers | Your products' licence servers call `purchase.record` | On each purchase |
+## Put it on Cloudflare (about 10 minutes, once)
 
-- **Netlify** hosts the app (`public/index.html`) and its server (`netlify/functions/api.mjs`).
-- **Supabase** is its memory: prospects, emails, replies, the do-not-contact list.
-- **OpenAI** writes and checks the emails and reads the replies.
-- **Gmail** sends, from your browser, through inboxes on separate sending domains. Nothing sends unless you approved it.
-- **The Google Maps scraper** runs on your computer with Docker (it can't run on Netlify). KeepHOA uses state registry files instead.
+1. Cloudflare dashboard → Workers & Pages → Create application → Import a repository → `client-engine`. Keep the name `client-engine`. Leave the build command empty and the deploy command as `npx wrangler deploy`. Save and Deploy.
+   The database is created on this first deploy, and the app makes its own tables. Nothing to paste.
+2. Open the Worker → Settings → Variables and Secrets → Add → type **Secret**, name `APP_KEY`, value a long password you make up (16 characters or more). Save and deploy.
+3. Open the Worker's address, type that password. Done.
 
-## Setup (about 30 minutes, once)
+If the first deploy says it can't find the database: Storage & Databases → D1 → Create, name it `client-engine`, then put its ID in `wrangler.jsonc` as `"database_id"`.
 
-### 1. Supabase
-1. Create a new project (separate from RingSparrow's and PDFMacro's).
-2. SQL Editor → New query → paste all of `schema.sql` → Run.
-3. Project settings → API Keys: copy the **Project URL** and the **secret** key (`sb_secret_…`; the legacy `service_role` key also works). Never the publishable/anon key. The secret key only ever goes into Netlify.
+**Every push to the connected branch redeploys.** The database and secrets stay.
+
+## Daily five
+
+- Add people one at a time, or a CSV with the columns `offer,name,contact,subject,message,send_from`. `contact` is an email, a web link (contact form, LinkedIn), or a phone number starting with `+`. `send_from` is optional, like `2027-01-04`.
+- The same person can't be added twice, and anyone who said no thanks for good can't be added again.
+- "Under every email" holds your name, postal address and how to say no. US law asks for all three on business emails.
+- One reminder is suggested a week after sending, once.
+- An offer with 30 messages sent and no reply gets a red note: change the message, not the people.
+
+## The autopilot, when you want it
+
+All of it stays off until Settings → Automatic work is on. Warm-up (your inboxes emailing each other) has its own switch, off by default, because Google's rules discourage it.
+
+| What | Schedule (`src/jobs.mjs`) |
+|---|---|
+| Read websites, write and check drafts | Every 10 minutes |
+| Send approved emails, read replies | Every 10 minutes; sends weekdays 8am to 5pm US Central |
+| Conversations: find people asking for help | Hourly check, scans every 6 hours. You post the replies yourself |
+| Morning summary | 9:00am India time |
+| KeepHOA: Virginia association list | Mondays |
+| Google Maps and Texas searches | Your computer, nightly (see the scraper section) |
+
+After you approve 50 first emails for a product with few edits, drafts scored 8+ send without you. Set the product's autopilot to Off if you want to approve every one.
+
+Extra secrets it needs, added the same way as `APP_KEY`:
+
+| Secret | For |
+|---|---|
+| `OPENAI_API_KEY` | Writes and checks the emails, reads the replies |
+| `GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY` | Sending from your Workspace inboxes (below) |
+| `DIGEST_TO` | Your address, for the 9am summary and hot replies |
+| `PURCHASE_SECRET` | Lets your products report signups and sales |
+| `XAI_API_KEY` | Conversations |
+| `BSKY_HANDLE`, `BSKY_APP_PASSWORD`, `OPENAI_MODEL`, `GOOGLE_CLIENT_ID`, `TRACK_DOMAIN` | Optional |
 
 ### 2. Google Workspace (sending on its own)
 Use **one Workspace account per product** (for example getpdfmacro.com, getkeephoa.com, getringsparrow.co), each with one or two inboxes in your own name. Separate accounts matter for two reasons: warm-up emails between them travel the normal way, so they build real reputation (mail inside one Workspace account barely counts), and a problem on one product's domain can't hurt the others.
 
 For each sending domain:
-- Point the website at the product's real site (a redirect at your registrar or on Netlify), so anyone who checks the domain sees who you are.
+- Point the website at the product's real site (a redirect at your registrar or on Cloudflare), so anyone who checks the domain sees who you are.
 - Add the DNS records Workspace asks for, then use **Settings → Sending domains → Check DNS** in the app. It lists anything missing (MX, SPF, DKIM, DMARC) with the exact record to add.
 
 1. Google Cloud console → new project → APIs & Services → Library → enable **Gmail API**.
@@ -49,40 +68,16 @@ For each sending domain:
 
 This lets the app send as your inboxes with no sign-in that expires and no Google app review. It can only act for users in your own Workspace.
 
-*Optional, only for inboxes set to "From this browser":* create an OAuth client ID (Web application, your Netlify address as an authorised JavaScript origin) and set `GOOGLE_CLIENT_ID`.
-
-### 3. GitHub and Netlify
-1. Create a **private** GitHub repository and push this folder to it. `.gitignore` already keeps the scraper's `config.json`, logs and result files out.
-2. Netlify → Add new site → Import an existing project → GitHub → pick the repo. Leave the build command empty; the publish directory (`public`) and functions come from `netlify.toml`. Every push to `main` then redeploys.
-2. Site configuration → Environment variables. Add these, with scope including **Functions**:
-
-| Variable | Value |
-|---|---|
-| `APP_KEY` | A long password you make up. You type it once per browser. |
-| `SUPABASE_URL` | From step 1 |
-| `SUPABASE_SERVICE_KEY` | From step 1 |
-| `OPENAI_API_KEY` | Reuse LinkScout's or create one |
-| `GOOGLE_SA_EMAIL` | From step 2 |
-| `GOOGLE_SA_KEY` | From step 2 |
-| `DIGEST_TO` | Your own email address, for the 9am summary and hot-lead alerts |
-| `PURCHASE_SECRET` | Another long password you make up, for purchase reports (step 6) |
-| `XAI_API_KEY` | For Conversations. From console.x.ai → API keys |
-| `BSKY_HANDLE`, `BSKY_APP_PASSWORD` | Optional, turn on Bluesky search (an app password from Bluesky settings) |
-| `OPENAI_MODEL` | Optional. Defaults to `gpt-4.1-mini`; set any chat model your key can use. |
-| `GOOGLE_CLIENT_ID` | Optional, only for browser-sending inboxes |
-
-3. Deploys → Trigger deploy → Deploy site (variables only apply after a new deploy).
-4. Open the site, enter the app key. Settings → Setup check shows anything missing.
-5. Check the **Functions** tab lists `autopilot-send`, `autopilot-research` and `autopilot-digest` as **Scheduled**.
+*Optional, only for inboxes set to "From this browser":* create an OAuth client ID (Web application, your Worker's address as an authorised JavaScript origin) and set `GOOGLE_CLIENT_ID`.
 
 ### 4. In the app
 1. **Products**: add your name and postal address to each product (every email must carry them), and read each product file. The writer may only say what's written there.
-2. **Settings → Sending inboxes**: add each inbox, which product it sends for, an optional segment (RingSparrow: one inbox for trades, one for agencies) and a maximum a day (25 is safe). Warm-up starts the moment they're saved and the Google variables are set. Tick "Already warmed elsewhere" only for inboxes that have been sending normally for weeks.
+2. **Settings → Sending inboxes**: add each inbox, which product it sends for, an optional segment (RingSparrow: one inbox for trades, one for agencies) and a maximum a day (25 is safe). Warm-up runs only if you switch it on under Automatic work. Tick "Already warmed elsewhere" only for inboxes that have been sending normally for weeks.
 
 ### 5. The nightly scraper (PDFMacro and RingSparrow)
 1. Install Docker Desktop. In its settings, turn on **Start Docker Desktop when you sign in**.
 2. Keep the `scraper` folder somewhere permanent, for example `Documents\client-engine-scraper`.
-3. Copy `config.example.json` to `config.json` and fill in your Netlify address and app key.
+3. Copy `config.example.json` to `config.json` and fill in your Worker's address and app key.
 4. Right-click `install-schedule.ps1` → Run with PowerShell. It runs every night at 1:30am, and catches up when the computer is next on if it was off.
 5. In the app, Find people → pick a segment, list business types and cities → **Add these to the nightly plan**.
 
@@ -97,7 +92,7 @@ Other states' files can still be imported by hand on the Find people screen.
 ### 6. Purchases (so the learner knows what sells)
 In each product's licence server, after a successful payment, add:
 ```js
-await fetch('https://YOUR-CLIENT-ENGINE.netlify.app/api', {
+await fetch('https://YOUR-CLIENT-ENGINE-ADDRESS/api', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', 'x-purchase-secret': process.env.CLIENT_ENGINE_PURCHASE_SECRET },
   body: JSON.stringify({ action: 'purchase.record', email: buyerEmail, product: 'pdfmacro' }), // or 'keephoa' / 'ringsparrow'
@@ -111,16 +106,15 @@ The scraper is [gosom/google-maps-scraper](https://github.com/gosom/google-maps-
 Every person gets one short code. When an email carries a link (KeepHOA: email 3, and answers to interested replies), the link is theirs:
 - **With `TRACK_DOMAIN` set** (e.g. `go.getkeephoa.com`): `https://go.getkeephoa.com/go/<code>` counts the click, then sends them to the product with `?ref=ce_<code>`.
 - **Without it:** the link goes straight to the product with `?ref=ce_<code>`. Clicks aren't counted, but signups and sales are still credited.
-- Links never use the shared `netlify.app` address: spam filters distrust it, and it would hurt delivery for everyone.
+- Links in emails never use the shared `workers.dev` address: spam filters distrust it, and it would hurt delivery for everyone.
 - **Not people:** security scanners (Microsoft Safe Links, Mimecast, Proofpoint) open every link the moment an email arrives. Clicks in the first 2 minutes after sending, HEAD requests and known bots are ignored.
 - **No open tracking.** Tracking pixels push cold email toward spam, and Apple Mail fakes opens anyway.
 - **When someone signs up,** their follow-ups stop (status "Signed up"). When they buy, they're a customer.
 - **Results** shows clicks and signups by angle, segment and score, which email the clicks came after, and a list of people who clicked. Someone who clicked but didn't reply is worth a personal note.
 
 **Setting up the tracking domain (5 minutes, after you buy the sending domains):**
-1. Netlify: **Domain management → Add a domain alias** → `go.getkeephoa.com`.
-2. At the domain's DNS: add a `CNAME` record, name `go`, value `storied-gecko-b600b4.netlify.app`. Netlify adds HTTPS by itself within an hour.
-3. Netlify environment variables: `TRACK_DOMAIN` = `go.getkeephoa.com`, then trigger a deploy.
+1. In Cloudflare, open the Worker → Settings → Domains & Routes → Add → Custom domain → `go.getkeephoa.com` (the domain must be in your Cloudflare account).
+2. Add a variable `TRACK_DOMAIN` = `go.getkeephoa.com`.
 
 Use a sending domain, never keephoa.com itself, so cold email can never affect your main domain. Signups are reported with the `signup.record` snippet under Conversations below. Send `ref`, `email` or both; matching by email works even when the ref was lost.
 
@@ -146,7 +140,7 @@ const ref = new URLSearchParams(location.search).get('ref');
 if (ref?.startsWith('ce_')) localStorage.setItem('ce_ref', ref);
 
 // your server, after a signup
-await fetch('https://YOUR-CLIENT-ENGINE.netlify.app/api', { method: 'POST',
+await fetch('https://YOUR-CLIENT-ENGINE-ADDRESS/api', { method: 'POST',
   headers: { 'Content-Type': 'application/json', 'x-purchase-secret': process.env.CLIENT_ENGINE_PURCHASE_SECRET },
   body: JSON.stringify({ action: 'signup.record', ref: user.ceRef }) }).catch(() => {});
 // after a purchase: add the ref to the purchase.record call from step 6
@@ -176,6 +170,6 @@ Results shows clicks, signups and sales by site, and the replies that worked.
 
 ## Tests
 ```
-node --test test/*.test.mjs            # server: email engine, autopilot, warm-up, state sources, Conversations
+npm test                              # server: email engine, autopilot, warm-up, state sources, Conversations
 python3 test/browser_test.py /tmp     # clicks through the whole app with Google and Gmail mocked
 ```

@@ -24,12 +24,12 @@ const sites = http.createServer((req, res) => {
 await new Promise(r => sites.listen(0, '127.0.0.1', r));
 process.env.SITE_PORT = String(sites.address().port);
 
-installFetch({ db: fakeDb(), ai: fakeOpenAI(), passthrough: true, testHosts: true });
+const fdb = fakeDb(); fdb.T.settings.push({ key: 'automation', value: { on: true, warmup: true } }); // the autopilot screens show only when it is on
+installFetch({ db: fdb, ai: fakeOpenAI(), passthrough: true, testHosts: true });
 { // fake Grok: one Reddit lead and a drafted reply; no background functions (the screen falls back to inline scans)
   const f = globalThis.fetch;
   globalThis.fetch = async (u, i = {}) => {
     const url = String(u);
-    if (url.includes('/.netlify/functions/radar-scan-background')) return new Response('Not found', { status: 404 });
     if (!url.startsWith('https://api.x.ai/')) return f(u, i);
     const b = JSON.parse(i.body), sys = b.input[0].content;
     const out = sys.startsWith('You find warm leads on Reddit')
@@ -40,10 +40,10 @@ installFetch({ db: fakeDb(), ai: fakeOpenAI(), passthrough: true, testHosts: tru
   };
 }
 if (process.env.BLOCK_VA) { const f = globalThis.fetch; globalThis.fetch = (u, i) => String(u).includes('dpor.virginia.gov') ? Promise.resolve(new Response('blocked', { status: 403 })) : f(u, i); }
-const { default: handler } = await import('../netlify/functions/api.mjs');
-const { default: goHandler } = await import('../netlify/functions/go.mjs');
+const { default: handler } = await import('../src/api.mjs');
+const { default: goHandler } = await import('../src/go.mjs');
 
-const CSP = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8').match(/Content-Security-Policy = "([^"]+)"/)[1];
+const CSP = fs.readFileSync(path.join(root, 'public/_headers'), 'utf8').match(/Content-Security-Policy: (.+)/)[1];
 const port = Number(process.argv[2] || 8899);
 http.createServer(async (req, res) => {
   if (req.url === '/api') {

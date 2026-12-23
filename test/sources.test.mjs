@@ -10,9 +10,9 @@ installFetch({ db, ai });
 const inner = globalThis.fetch;
 globalThis.fetch = async (url, init) => String(url).includes('dpor.virginia.gov') ? (vaResponse ? vaResponse() : new Response('nope', { status: 403 })) : inner(url, init);
 
-const { actions: A } = await import('../netlify/lib/actions.mjs');
-const S = await import('../netlify/lib/sources.mjs');
-const { score } = await import('../netlify/lib/score.mjs');
+const { actions: A } = await import('../src/lib/actions.mjs');
+const S = await import('../src/lib/sources.mjs');
+const { score } = await import('../src/lib/score.mjs');
 
 const H = ['BOARD', 'OCCUPATION', 'CERTIFICATE #', 'INDIVIDUAL NAME', 'BUSINESS NAME', 'FIRST LINE ADDRESS', 'SECOND LINE ADDRESS', 'P O BOX #', 'CITY', 'STATE', 'FIVE DIGIT ZIP CODE', 'ZIP CODE EXTENSION', 'PROVINCE', 'COUNTRY', 'POSTAL CODE', 'EXPIRATION DATE', 'CERTIFICATION DATE', 'LICENSE RANK', 'LICENSE SPECIALTY', 'EMAILADDRESS'];
 const row = (name, city, state, cert, email) => ['05', '50', '1', '', name, '1 Main', '', '', city, state, '23000', '0000', '', '', '', '12/31/2027', cert, 'ASSN', '', email].join('\t');
@@ -79,7 +79,7 @@ test('Texas: only personal addresses from certificates become prospects', async 
 });
 
 test('KeepHOA footer names the right state registry', async () => {
-  const { footer } = await import('../netlify/lib/brain.mjs');
+  const { footer } = await import('../src/lib/brain.mjs');
   const kp = db.T.products.find(p => p.id === 'keephoa');
   assert.match(footer({ ...kp, from_name: 'R', postal_address: 'PO' }, { state: 'TX' }), /Texas public HOA registry/);
   void score;

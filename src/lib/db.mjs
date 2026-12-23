@@ -1,9 +1,15 @@
-// Tiny Supabase (PostgREST) client. No npm packages: plain fetch with the service key.
+// The app's database. On Cloudflare this is D1 (see d1.mjs), switched on by useD1() when the Worker starts.
+// The Supabase client below it is what the older tests run against.
+import { d1Driver } from './d1.mjs';
+
+let bound = null, driver = null;
+export function useD1(d1) { if (d1 !== bound) { bound = d1; driver = d1Driver(d1); } }
+export const onD1 = () => !!driver;
 
 // Accepts the Project URL in any form people paste: with /rest/v1, without https://, or the dashboard link.
 export function projectUrl(raw = process.env.SUPABASE_URL) {
   let url = String(raw || '').trim().replace(/^["']|["']$/g, '');
-  if (!url) throw new Error('SUPABASE_URL is not set in Netlify environment variables');
+  if (!url) throw new Error('SUPABASE_URL is not set in Cloudflare');
   const dash = url.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
   if (dash) return `https://${dash[1]}.supabase.co`;
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
@@ -12,7 +18,7 @@ export function projectUrl(raw = process.env.SUPABASE_URL) {
 const base = () => projectUrl() + '/rest/v1/';
 const headers = (extra = {}) => {
   const key = String(process.env.SUPABASE_SERVICE_KEY || '').trim();
-  if (!key) throw new Error('SUPABASE_SERVICE_KEY is not set in Netlify environment variables');
+  if (!key) throw new Error('SUPABASE_SERVICE_KEY is not set in Cloudflare');
   // New-style keys (sb_secret_...) go only on the apikey header; legacy service_role keys are JWTs and go on both.
   return key.startsWith('sb_') ? { apikey: key, 'Content-Type': 'application/json', ...extra }
     : { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...extra };
@@ -47,7 +53,7 @@ async function req(method, table, query, body, prefer) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (e) {
-    if (/not set in Netlify/.test(e.message)) throw e;
+    if (/not set in Cloudflare/.test(e.message)) throw e;
     throw new Error(`Can't reach Supabase at ${projectUrl()} (${e.cause?.code || e.message}). SUPABASE_URL should be the Project URL, like https://abcdefgh.supabase.co`);
   }
   const text = await res.text();
@@ -59,7 +65,7 @@ async function req(method, table, query, body, prefer) {
   return text ? JSON.parse(text) : null;
 }
 
-export const db = {
+const supabase = {
   select: (table, opts) => req('GET', table, qs(opts)),
   one: async (table, filters) => (await req('GET', table, qs({ filters, limit: 1 })))[0] || null,
   insert: (table, rows) => req('POST', table, '', rows, 'return=representation'),
@@ -78,3 +84,5 @@ export const db = {
     return Number(range.split('/')[1]) || 0;
   },
 };
+
+export const db = Object.fromEntries(Object.keys(supabase).map(k => [k, (...args) => (driver || supabase)[k](...args)]));

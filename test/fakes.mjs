@@ -10,8 +10,9 @@ const DEFAULTS = {
   conversations: { status: 'new', score: 0, clicks: 0, signups: 0, purchases: 0, link_included: false, sent_at: null },
   radar_seen: {},
   link_events: {},
+  outreach: { status: 'ready' },
 };
-const KEYS = { products: ['id'], prospects: ['id'], messages: ['id'], replies: ['id'], suppression: ['email'], settings: ['key'], scrape_queries: ['id'], warmup: ['id'], conversations: ['id'], radar_seen: ['url'], link_events: ['id'] };
+const KEYS = { products: ['id'], prospects: ['id'], messages: ['id'], replies: ['id'], suppression: ['email'], settings: ['key'], scrape_queries: ['id'], warmup: ['id'], conversations: ['id'], radar_seen: ['url'], link_events: ['id'], outreach: ['id'] };
 const UNIQUE = { prospects: [['product_id', 'email']], replies: [['gmail_id']], scrape_queries: [['product_id', 'query']], conversations: [['slug']] };
 
 export function fakeDb() {

@@ -1,6 +1,6 @@
 {
-  "site": "https://YOUR-SITE.netlify.app",
-  "appKey": "the same APP_KEY you set in Netlify",
+  "site": "https://YOUR-CLIENT-ENGINE-ADDRESS",
+  "appKey": "the same APP_KEY you set in Cloudflare",
   "maxSearches": 6,
   "texasPerNight": 200,
   "verifyPerNight": 300

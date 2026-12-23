@@ -16,7 +16,7 @@ const b64url = buf => Buffer.from(buf).toString('base64').replace(/\+/g, '-').re
 async function token(inbox) {
   const hit = cache.get(inbox);
   if (hit && hit.until > Date.now()) return hit.token;
-  if (!serverGmailReady()) throw new Error('GOOGLE_SA_EMAIL and GOOGLE_SA_KEY are not set in Netlify');
+  if (!serverGmailReady()) throw new Error('GOOGLE_SA_EMAIL and GOOGLE_SA_KEY are not set in Cloudflare');
   const key = process.env.GOOGLE_SA_KEY.replace(/\\n/g, '\n');
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));

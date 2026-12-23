@@ -1,7 +1,7 @@
 // Email link tracking. Each person gets one short code. Their link is either
 //   https://<TRACK_DOMAIN>/go/<code>  (counts clicks, then sends them on), or, with no tracking domain set,
 //   the product page with ?ref=ce_<code>  (no click counts, but signups and purchases are still credited).
-// Links on the shared netlify.app domain are never put in cold email: they hurt delivery.
+// Links on the shared workers.dev domain are never put in cold email: they hurt delivery.
 import crypto from 'node:crypto';
 import { db } from './db.mjs';
 import { landingLink } from './brain.mjs';

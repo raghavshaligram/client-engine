@@ -318,10 +318,4 @@ export function scanDue(products, s, now = Date.now()) {
   return now - last >= s.scanEveryHours * 3_600_000 - 5 * 60_000;
 }
 
-// One function calling another: an HMAC of APP_KEY, so only this site can start a background scan.
-export const internalToken = () => crypto.createHmac('sha256', process.env.APP_KEY || 'x').update('radar-internal-scan').digest('base64url');
-export function isInternal(req) {
-  const t = req.headers.get('x-radar-internal') || '', want = internalToken();
-  return t.length === want.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(want));
-}
 export const siteUrl = () => (process.env.URL || 'http://localhost:8888').replace(/\/$/, '');

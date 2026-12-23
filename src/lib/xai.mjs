@@ -22,7 +22,7 @@ async function recordUsage(u) {
 
 export async function grok({ model, system, user, tools, maxTurns, timeoutMs = 240_000 }) {
   const key = process.env.XAI_API_KEY;
-  if (!key) throw new Error('XAI_API_KEY is not set in Netlify environment variables');
+  if (!key) throw new Error('XAI_API_KEY is not set in Cloudflare');
   const payload = { model, input: [{ role: 'system', content: system }, { role: 'user', content: user }] };
   if (tools?.length) payload.tools = tools;
   if (maxTurns) payload.max_turns = maxTurns;
