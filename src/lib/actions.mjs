@@ -4,7 +4,7 @@ import { db, onD1 } from './db.mjs';
 import { linkFor, logEvent, prospectByRef, trackDomain } from './track.mjs';
 import { fiveActions } from './five.mjs';
 import { SEED_PRODUCTS, RADAR_DEFAULTS } from './products.mjs';
-import { fromMapsRow, fromRegistryRow, lower, isGeneric } from './clean.mjs';
+import { domainOf, fromMapsRow, fromRegistryRow, lower, isGeneric } from './clean.mjs';
 import { scanSite } from './scan.mjs';
 import { findOwner } from './people.mjs';
 import { score } from './score.mjs';
@@ -564,7 +564,7 @@ export const actions = {
   async 'dns.check'({ domain }) {
     const d = lower(domain).replace(/^.*@/, '');
     if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) throw new Error('Not a domain: ' + domain);
-    if (/^(pdfmacro|keephoa|ringsparrow)\.com$/.test(d)) throw new Error(`${d} is a product domain. Cold email goes from separate sending domains.`);
+    if (SEED_PRODUCTS.some(p => d === domainOf(p.site))) throw new Error(`${d} is a product domain. Cold email goes from separate sending domains.`);
     return { domain: d, checks: await checkDomain(d) };
   },
 

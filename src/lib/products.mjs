@@ -1,3 +1,5 @@
+import { NEW_APPS, NEW_RADAR } from './apps.mjs';
+
 // What Conversations listens for, per product. Merged into a product the first time it lacks it.
 export const RADAR_DEFAULTS = {
   keephoa: {
@@ -52,6 +54,7 @@ export const RADAR_DEFAULTS = {
     competitors: ['email threads', 'spreadsheets', 'separate proofing, project and invoicing tools'],
     voice: '',
   },
+  ...NEW_RADAR,
 };
 
 // Starting product files. Loaded into the database the first time the app opens.
@@ -63,7 +66,7 @@ export const SEED_PRODUCTS = [
     id: 'pdfmacro',
     name: 'PDFMacro',
     site: 'https://pdfmacro.com',
-    price: '$79 once, no subscription. The first 5 files are free with no account.',
+    price: '$79 once for one person, $149 once for three, plus tax. No subscription. The first 5 files are free with no account. 30-day refund.',
     buyer: 'Solo and small law firms. Start with family law, then immigration, personal injury, estate planning and bankruptcy.',
     pains: [
       'Filings must have account numbers, birth dates and minors\' names blacked out, and a black box drawn over text can leave the text underneath copyable.',
@@ -193,7 +196,7 @@ export const SEED_PRODUCTS = [
     id: 'nodstage',
     name: 'Nodstage',
     site: 'https://nodstage.com',
-    price: 'Free plan to start. Freelancer $15/mo, Studio $39/mo billed yearly ($49 monthly), Agency $99/mo. One price per studio: clients and freelancers you bring in are free.',
+    price: 'Free plan for 1 person. Freelancer $15/mo or $144/yr (1 person), Studio $69/mo or $660/yr (5 people), Agency $179/mo or $1,716/yr (25 people). Extra seats $9/mo billed yearly. Clients are always free. 14-day trial.',
     buyer: 'Owners of creative studios with 1 to 10 people: branding and design studios, web agencies, video and motion studios.',
     pains: [
       'Client feedback arrives in emails, voice notes, screenshots and chat, and someone has to turn it into a list of changes.',
@@ -205,7 +208,7 @@ export const SEED_PRODUCTS = [
       'Client comments become tasks for the team.',
       'Change orders: extra work is priced, approved by the client and lands on the invoice.',
       'Pipeline, booking, proposals, projects and tasks, invoices and payments, testimonials, reports and automations in one workspace.',
-      'Free to sign up.',
+      'Free to sign up. Proposals, contracts, the pipeline and booking are on the Studio and Agency plans.',
     ].join('\n'),
     offer: 'Free to sign up.',
     never_say: [
@@ -234,4 +237,5 @@ export const SEED_PRODUCTS = [
     postal_address: '',
     radar: RADAR_DEFAULTS.nodstage,
   },
+  ...NEW_APPS,
 ];

@@ -16,6 +16,12 @@ If the first deploy says it can't find the database: Storage & Databases → D1 
 
 **Every push to the connected branch redeploys.** The database and secrets stay.
 
+## The 11 apps
+
+PDFMacro, KeepHOA, RingSparrow and Nodstage are in `src/lib/products.mjs`; 911DispatcherTest, AFOQT Practice Tests, BalanceExtract, 10KeyTypingTest, HarvestMath, CanvasCub and Commission Paycheck are in `src/lib/apps.mjs`. They load into the database the first time the app opens. After that, change a price or a claim on the **Apps** screen: edits to these files don't reach a database that already has the app.
+
+CanvasCub starts paused, because its site is still on a temporary address. Every app is US only: Indian phone numbers and `.in` addresses are refused.
+
 ## Daily five
 
 - Add people one at a time, or a CSV with the columns `offer,name,contact,subject,message,send_from`. `contact` is an email, a web link (contact form, LinkedIn), or a phone number starting with `+`. `send_from` is optional, like `2027-01-04`.
@@ -71,7 +77,7 @@ This lets the app send as your inboxes with no sign-in that expires and no Googl
 *Optional, only for inboxes set to "From this browser":* create an OAuth client ID (Web application, your Worker's address as an authorised JavaScript origin) and set `GOOGLE_CLIENT_ID`.
 
 ### 4. In the app
-1. **Products**: add your name and postal address to each product (every email must carry them), and read each product file. The writer may only say what's written there.
+1. **Apps**: add your name and postal address to each product (every email must carry them), and read each product file. The writer may only say what's written there.
 2. **Settings → Sending inboxes**: add each inbox, which product it sends for, an optional segment (RingSparrow: one inbox for trades, one for agencies) and a maximum a day (25 is safe). Warm-up runs only if you switch it on under Automatic work. Tick "Already warmed elsewhere" only for inboxes that have been sending normally for weeks.
 
 ### 5. The nightly scraper (PDFMacro and RingSparrow)

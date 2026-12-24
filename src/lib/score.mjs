@@ -4,6 +4,16 @@
 const CALL_TRADES = /plumb|hvac|heating|air condition|electric|roof|tile|floor|locksmith|salon|barber|dental|dentist|clinic|chiropract|garage door|pest|landscap|lawn|handyman|contractor|remodel|cleaning|towing|auto repair|mechanic|appliance|septic|pool|painter|painting|gutter|fence|moving|movers|spa|massage|veterinar|med spa|physical therap/i;
 const AGENCY = /marketing|advertising|web design|website design|seo|digital agency|lead gen|media agency|branding/i;
 const STUDIO = /design|branding|brand studio|creative|studio|web (design|development)|video production|motion|animation|film production|agency/i;
+// What a good match looks like for the apps whose buyers are a kind of place, not a trade.
+const FIT = {
+  dispatch911: [/college|academy|training|school|public safety|911|dispatch|communications/i, 'trains dispatchers'],
+  afoqt: [/rotc|afrotc|detachment|air force|aerospace studies/i, 'Air Force ROTC'],
+  balanceextract: [/bookkeep|account|tax|cpa|payroll/i, 'keeps other people\'s books'],
+  tenkey: [/job|career|workforce|employment|staffing|library|college|adult (school|education)/i, 'helps people into work'],
+  harvestmath: [/garden|nursery|extension|horticult|landscap|seed|botanic/i, 'gardeners go there'],
+  canvascub: [/shop|store|ecommerce|e-commerce|marketing|agency|automation|boutique/i, 'makes many similar images'],
+  commission: [/real estate|realty|realtor|broker/i, 'works with agents'],
+};
 const PRACTICE = { family: /family|divorce|custody/i, immigration: /immigration/i, pi: /personal injury|accident|injury/i };
 
 export function score(p, product) {
@@ -42,6 +52,12 @@ export function score(p, product) {
     }
     if (p.units && p.units <= 150) add(2, `small association (${p.units} units)`);
     if (x.new_registration) add(2, 'registered with the state in the last year (likely a new board)');
+  }
+  if (FIT[product.id]) {
+    const [re, reason] = FIT[product.id];
+    if (re.test(`${p.category} ${p.name}`)) add(2, reason);
+    if (s.small) add(1, 'small team');
+    if (p.site_text) add(1, 'site has something real to mention');
   }
   if (x.generic_email && product.id !== 'keephoa') add(-1, 'generic address');
   if (p.verified === 'safe') add(1, 'mailbox confirmed to exist');

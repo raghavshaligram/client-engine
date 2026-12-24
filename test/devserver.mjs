@@ -24,7 +24,7 @@ const sites = http.createServer((req, res) => {
 await new Promise(r => sites.listen(0, '127.0.0.1', r));
 process.env.SITE_PORT = String(sites.address().port);
 
-const fdb = fakeDb(); fdb.T.settings.push({ key: 'automation', value: { on: true, warmup: true } }); // the autopilot screens show only when it is on
+const fdb = fakeDb(); fdb.T.settings.push({ key: 'automation', value: { on: !process.env.AUTO_OFF, warmup: true } }); // the autopilot screens show only when it is on
 installFetch({ db: fdb, ai: fakeOpenAI(), passthrough: true, testHosts: true });
 { // fake Grok: one Reddit lead and a drafted reply; no background functions (the screen falls back to inline scans)
   const f = globalThis.fetch;

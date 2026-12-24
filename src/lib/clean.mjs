@@ -5,8 +5,8 @@ const GENERIC = /^(info|contact|office|hello|admin|support|sales|service|team|ma
 const JUNK_LOCAL = /^(no-?reply|do-?not-?reply|postmaster|mailer-daemon|abuse|privacy|webmaster|example|test|user|name|email|your)@/i;
 const JUNK_DOMAIN = /(example\.(com|org)|sentry\.|wixpress\.com|godaddy\.com|domain\.com|email\.com|yourdomain|sentry-next|cloudflare\.com|squarespace\.com|wordpress\.(com|org)|schema\.org|w3\.org|googleapis\.com|gstatic\.com)$/i;
 const FILE_EXT = /\.(png|jpe?g|gif|svg|webp|avif|css|js|ico|pdf|mp4)$/i;
-// Personal addresses of people in the EU, UK and similar regimes are never emailed.
-const BLOCKED_TLD = /\.(uk|eu|de|fr|it|es|nl|be|ie|at|se|dk|fi|pt|pl|cz|gr|hu|ro|bg|hr|si|sk|lt|lv|ee|lu|mt|cy|ch|no|is|li)$/i;
+// People in the EU, UK and similar regimes are never emailed. Nor are Indian businesses: the owner sells to the US only.
+const BLOCKED_TLD = /\.(uk|eu|de|fr|it|es|nl|be|ie|at|se|dk|fi|pt|pl|cz|gr|hu|ro|bg|hr|si|sk|lt|lv|ee|lu|mt|cy|ch|no|is|li|in)$/i;
 const FREEMAIL = /@(gmail|yahoo|hotmail|outlook|aol|icloud|me|live|msn|comcast|att|sbcglobal|verizon|protonmail|ymail)\.(com|net)$/i;
 
 // National brands and franchises: excluded for RingSparrow and PDFMacro.
@@ -47,7 +47,7 @@ export function emailProblem(email, website, needOwnDomain) {
   const dom = e.split('@')[1];
   if (JUNK_DOMAIN.test(dom)) return 'web-platform or placeholder address';
   if (FILE_EXT.test(e)) return 'image or file name, not an email';
-  if (BLOCKED_TLD.test(dom)) return 'EU/UK or similar address';
+  if (BLOCKED_TLD.test(dom)) return 'EU, UK or Indian address';
   if (needOwnDomain) {
     const site = domainOf(website);
     if (!site) return 'no website to match the email against';

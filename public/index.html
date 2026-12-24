@@ -4,92 +4,162 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Client Engine</title>
+<meta name="theme-color" content="#efefec" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#252523" media="(prefers-color-scheme:dark)">
 <meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f3d36'/%3E%3Cpath d='M7 11l9 6 9-6M7 10h18v13H7z' fill='none' stroke='%23e9f2ec' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111110'/%3E%3Cpath d='M5 13h3v6H5zM10 13h3v6h-3zM15 13h3v6h-3z' fill='%23ffe600'/%3E%3Cpath d='M20 13h3v6h-3zM25 13h2v6h-2z' fill='%235d5d59'/%3E%3C/svg%3E">
 <style>
-:root{
-  --bg:#f6f5f1;--panel:#fff;--ink:#1d2421;--muted:#5f6b66;--line:#e2e0d8;--soft:#efede6;
-  --brand:#1f3d36;--brand-ink:#fff;--accent:#2f7a5f;--warn:#a5550e;--warn-bg:#fdf1e3;--bad:#a8322a;--bad-bg:#fbe9e7;--good-bg:#e7f3ec;
-  --radius:10px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+@font-face{font-family:"Hanken Grotesk";src:url(/fonts/hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;
+  --bg:#fff;--panel:#fff;--ink:#111110;--muted:#5d5d59;--line:#dcdcd7;--soft:#efefec;--field:#fff;--edge:#8f8f89;
+  --brand:#111110;--brand-ink:#fff;--mark:#ffe600;--mark-ink:#111110;--accent:#111110;
+  --good:#1c6b3c;--good-bg:#e4f3e9;--warn:#7a4b00;--warn-bg:#fdf0d5;--bad:#a8261c;--bad-bg:#fbe7e4;
+  --radius:4px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
-:root[data-theme="dark"]{--bg:#141816;--panel:#1c211f;--ink:#e6ebe8;--muted:#9aa6a0;--line:#2e3632;--soft:#232a27;--brand:#9fd1bd;--brand-ink:#10201a;--accent:#7cc7a5;--warn:#f0b06a;--warn-bg:#33281a;--bad:#f08b80;--bad-bg:#3a201d;--good-bg:#1d2f27}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141816;--panel:#1c211f;--ink:#e6ebe8;--muted:#9aa6a0;--line:#2e3632;--soft:#232a27;--brand:#9fd1bd;--brand-ink:#10201a;--accent:#7cc7a5;--warn:#f0b06a;--warn-bg:#33281a;--bad:#f08b80;--bad-bg:#3a201d;--good-bg:#1d2f27}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--accent)}
-.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
-nav{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
-.logo{font-weight:700;font-size:17px;padding:4px 10px 14px;display:flex;gap:8px;align-items:center}
-.logo i{width:24px;height:24px;border-radius:6px;background:var(--brand);display:inline-block}
-nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;color:var(--muted);display:flex;justify-content:space-between}
-nav button:hover{background:var(--soft);color:var(--ink)}
-nav button.on{background:var(--soft);color:var(--ink);font-weight:600}
-nav .count{font-size:12px;background:var(--brand);color:var(--brand-ink);border-radius:20px;padding:0 7px;line-height:20px}
-nav .grow{flex:1}
-main{padding:22px 28px 60px;max-width:1180px;width:100%}
-header.top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-header.top h1{font-size:22px;margin:0;flex:1}
-.seg{display:inline-flex;background:var(--soft);border-radius:9px;padding:3px}
-.seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:7px;font-weight:500;color:var(--muted)}
-.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
-.card h2{font-size:16px;margin:0 0 4px}
-.card h3{font-size:14px;margin:14px 0 6px}
-.sub{color:var(--muted);margin:0 0 12px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161615;--panel:#161615;--ink:#f3f3ef;--muted:#a9a9a3;--line:#363633;--soft:#252523;--field:#1e1e1c;--edge:#74746e;--brand:#f3f3ef;--brand-ink:#161615;--accent:#f3f3ef;--good:#8fd6a8;--good-bg:#1c3325;--warn:#f1c676;--warn-bg:#352a14;--bad:#f59a8f;--bad-bg:#3b1f1b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161615;--panel:#161615;--ink:#f3f3ef;--muted:#a9a9a3;--line:#363633;--soft:#252523;--field:#1e1e1c;--edge:#74746e;--brand:#f3f3ef;--brand-ink:#161615;--accent:#f3f3ef;--good:#8fd6a8;--good-bg:#1c3325;--warn:#f1c676;--warn-bg:#352a14;--bad:#f59a8f;--bad-bg:#3b1f1b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3{font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+nav{background:var(--soft);padding:20px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+.logo{font-weight:700;font-size:18px;padding:2px 10px 18px;display:flex;gap:10px;align-items:center;letter-spacing:-.02em}
+.logo svg{width:26px;height:26px;flex:none}
+nav .g{font-size:13px;color:var(--muted);padding:16px 10px 4px}
+nav button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:40px;padding:0 10px;border-radius:var(--radius);display:flex;align-items:center;gap:10px;font-weight:500}
+nav button svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button span.t{flex:1}
+nav button:hover{background:var(--line)}
+nav button.on{background:var(--brand);color:var(--brand-ink)}
+nav button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+nav .count{font-size:13px;font-weight:600;background:var(--mark);color:var(--mark-ink);border-radius:20px;padding:0 8px;line-height:21px}
+#navMore{display:none}
+main{padding:28px clamp(20px,4vw,56px) 80px;max-width:1180px;width:100%}
+header.top{display:flex;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+header.top h1{font-size:34px;line-height:1.1;margin:0;flex:1 1 auto;letter-spacing:-.025em}
+.pick{display:flex;align-items:center;gap:8px;font-weight:500}
+.pick select{font-weight:600;min-width:210px}
+.seg{display:inline-flex;border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:8px 14px;font-weight:500;color:var(--muted);border-right:1px solid var(--edge)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--brand);color:var(--brand-ink)}
+.seg button:focus-visible{outline:3px solid var(--ink);outline-offset:-4px}
+.card{background:var(--panel);border-top:2px solid var(--ink);padding:16px 0 26px;margin-bottom:8px}
+.card h2{font-size:20px;margin:0 0 4px;line-height:1.25}
+.card h3{font-size:16px;margin:18px 0 6px}
+.sub{color:var(--muted);margin:0 0 14px;max-width:70ch}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
-.stat b{display:block;font-size:26px;line-height:1.2}
-.stat span{color:var(--muted);font-size:13px}
-.btn{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:8px;font:inherit;font-weight:500}
-.btn:hover{border-color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px}
+.stat{border-top:2px solid var(--ink);padding:10px 0 22px}
+.stat b{display:block;font-size:42px;font-weight:600;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:15px}
+.btn{cursor:pointer;border:1px solid var(--edge);background:var(--field);color:var(--ink);padding:0 16px;min-height:44px;border-radius:var(--radius);font:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn:hover{background:var(--soft)}
 .btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.primary:hover{opacity:.86}
 .btn.danger{color:var(--bad)}
-.btn.small{padding:4px 10px;font-size:13px}
-.btn:disabled{opacity:.5;cursor:default}
-input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
-textarea{min-height:90px;resize:vertical}
-textarea.mail{min-height:170px;font-family:inherit;line-height:1.55}
-label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
-label small{font-weight:400;color:var(--muted)}
-.note{padding:10px 14px;border-radius:8px;margin:10px 0;background:var(--soft)}
+.btn.small{padding:0 12px;min-height:36px;font-size:15px}
+.btn:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:var(--radius);padding:9px 11px;width:100%;min-height:44px}
+input[type=checkbox]{min-height:0;width:20px!important;height:20px;flex:none;accent-color:var(--ink)}
+input[type=file]{padding:8px}
+textarea{min-height:90px;resize:vertical;line-height:1.5}
+textarea.mail{min-height:190px;line-height:1.55}
+label{display:block;font-size:15px;font-weight:600;margin:14px 0 5px}
+label small{font-weight:400;font-size:14px;color:var(--muted)}
+.note{padding:14px 16px;border-radius:var(--radius);margin:0 0 18px;background:var(--soft)}
 .note.warn{background:var(--warn-bg);color:var(--warn)}
 .note.bad{background:var(--bad-bg);color:var(--bad)}
-.note.good{background:var(--good-bg)}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.pill{display:inline-block;font-size:12px;border-radius:20px;padding:1px 9px;background:var(--soft);color:var(--muted);white-space:nowrap}
-.pill.good{background:var(--good-bg);color:var(--accent)}
+.note.good{background:var(--good-bg);color:var(--good)}
+.note a{color:inherit}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--muted);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0;padding-left:12px}
+.pill{display:inline-block;font-size:14px;font-weight:500;border-radius:3px;padding:1px 8px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)}
 .pill.warn{background:var(--warn-bg);color:var(--warn)}
 .pill.bad{background:var(--bad-bg);color:var(--bad)}
 .muted{color:var(--muted)}
-.small{font-size:13px}
-.mono{font-family:var(--mono);font-size:12.5px}
-pre.foot{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.5;color:var(--muted);margin:6px 0 0;padding:8px 10px;border-left:3px solid var(--line)}
-.mail-card{display:grid;grid-template-columns:260px 1fr;gap:18px}
-.mail-card .who{font-size:13.5px}
-.mail-card .who b{font-size:15px;display:block}
-.log{font-family:var(--mono);font-size:12.5px;background:var(--soft);border-radius:8px;padding:10px;max-height:260px;overflow:auto;white-space:pre-wrap}
-.empty{color:var(--muted);text-align:center;padding:30px}
+.small{font-size:15px}
+.mono{font-family:var(--mono);font-size:14px}
+pre.foot{white-space:pre-wrap;font-family:inherit;font-size:15px;line-height:1.5;color:var(--muted);margin:10px 0 0}
+.mail-card{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px}
+.mail-card .who{font-size:15px}
+.mail-card .who b{font-size:16px;display:block}
+.log{font-family:var(--mono);font-size:14px;background:var(--soft);border-radius:var(--radius);padding:12px;max-height:260px;overflow:auto;white-space:pre-wrap}
+.empty{color:var(--muted);padding:26px 0}
 .hide{display:none!important}
-.toast{position:fixed;bottom:18px;right:18px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:420px;z-index:9;box-shadow:0 4px 20px rgba(0,0,0,.2)}
-.gate{max-width:420px;margin:12vh auto;padding:0 16px}
-code{overflow-wrap:anywhere;font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:1px 5px;border-radius:4px}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--radius);max-width:min(420px,calc(100vw - 32px));z-index:9;font-weight:500}
+.gate{max-width:420px;margin:14vh auto;padding:0 20px}
+code{overflow-wrap:anywhere;font-family:var(--mono);font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:3px}
+summary{cursor:pointer}
+/* Daily five */
+.day{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 34px;align-items:end;margin-bottom:30px}
+.day .n{font-size:clamp(88px,13vw,150px);font-weight:600;line-height:.78;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.day h2{font-size:26px;line-height:1.15;margin:0 0 4px;letter-spacing:-.02em}
+.day p{margin:0;color:var(--muted);max-width:52ch}
+.five{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.five i{height:26px;background:var(--soft);border-radius:2px;box-shadow:inset 0 0 0 1px var(--line)}
+.five i.d{background:var(--mark);box-shadow:none}
+.msg{border-top:2px solid var(--ink)}
+.msg>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;align-items:baseline}
+.msg>summary::-webkit-details-marker{display:none}
+.msg>summary b{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.msg>summary .muted{grid-column:1/-1;font-size:15px;overflow-wrap:anywhere}
+.msg[open]>summary .muted.sj{display:none}
+.msg .in{padding-bottom:22px}
+.who2{padding:12px 0;border-top:1px solid var(--line)}
+.compose{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px}
+.facts{background:var(--soft);border-radius:var(--radius);padding:16px 18px;align-self:start;font-size:15px}
+.facts b{display:block;margin-top:12px}.facts b:first-child{margin-top:0}
+.facts ul{margin:4px 0 0;padding-left:18px}
+/* Apps */
+.apps{border-top:2px solid var(--ink)}
+.apps button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) repeat(3,54px) 18px;gap:4px 20px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
+.apps button:hover{background:var(--soft);box-shadow:-12px 0 0 var(--soft),12px 0 0 var(--soft)}
+.apps button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.apps .nm{font-size:19px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.apps .by{font-size:15px;color:var(--muted)}
+.apps .by em{display:block;font-style:normal;color:var(--ink)}
+.apps .k{text-align:right;font-size:14px;color:var(--muted)}
+.apps .k b{display:block;font-size:24px;line-height:1.1;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.apps svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;margin-top:5px}
 @media (max-width:860px){
-  .shell{grid-template-columns:1fr}
-  nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:10px}
-  nav .grow,.logo{display:none}
-  main{padding:16px}
-  .grid2,.grid3,.mail-card{grid-template-columns:1fr}
-  .row > .grow-text{flex-basis:100%}
-  table{display:block;overflow-x:auto;max-width:100%}
-  main,.card,.grid2>*,.grid3>*{min-width:0}
+  .shell{display:block}
+  nav{position:fixed;inset:auto 0 0 0;height:auto;max-height:80vh;z-index:5;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
+  .logo,nav .g,nav .grow{display:none}
+  #autoNav{display:contents}
+  nav button{flex-direction:column;justify-content:center;gap:2px;min-height:54px;padding:4px 2px;font-size:13px;text-align:center;position:relative}
+  nav button span.t{flex:none}
+  nav .count{position:absolute;top:3px;left:calc(50% + 6px);font-size:13px;line-height:18px;padding:0 6px}
+  nav.auto button.x{display:none}
+  nav.auto #navMore{display:flex}
+  nav.auto.open{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:12px}
+  nav.auto.open button.x{display:flex}
+  main{padding:18px 16px calc(100px + env(safe-area-inset-bottom,0px))}
+  header.top{margin-bottom:16px;gap:10px}
+  header.top h1{font-size:28px}
+  .pick,.pick select{width:100%}
+  .pick span{display:none}
+  .grid2,.grid3,.mail-card,.compose{grid-template-columns:minmax(0,1fr)}
+  .grid3:has(>.stat){grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+  .stat b{font-size:34px}
+  .row > .grow-text{flex:1 1 100%!important}
+  .day{gap:12px 18px}
+  .day h2{font-size:21px}
+  .apps button{grid-template-columns:repeat(3,minmax(0,1fr)) 18px;gap:8px 12px}
+  .apps .nm{grid-column:1/4}.apps svg{grid-row:1;grid-column:4}
+  .apps .by{grid-column:1/-1}
+  .apps .k{text-align:left}.apps .k b{font-size:20px;display:inline;margin-right:5px}
+  table{display:block;overflow-x:auto}
+  #sTbl input[data-f=email]{min-width:210px}#sTbl select{min-width:140px}
   .pill{white-space:normal}
-  .seg{flex-wrap:wrap}
+  .toast{right:16px;left:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
+@media (prefers-reduced-motion:no-preference){.five i{transition:background .25s}}
 </style>
 </head>
 <body>
@@ -103,27 +173,23 @@ code{overflow-wrap:anywhere;font-family:var(--mono);font-size:12.5px;background:
 </div>
 
 <div id="app" class="shell hide">
-  <nav id="nav">
-    <div class="logo"><i></i>Client Engine</div>
-    <button data-view="five">Daily five</button>
+  <nav id="nav" aria-label="Main">
+    <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="3" fill="#111110"/><path d="M4 10h3v6H4zM8 10h3v6H8zM12 10h3v6h-3z" fill="#ffe600"/><path d="M16 10h3v6h-3zM20 10h3v6h-3z" fill="#77776f"/></svg>Client Engine</div>
+    <button data-view="five" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3v5H4zM10.5 12h3v5h-3zM17 12h3v5h-3zM4 7h16"/></svg><span class="t">Daily five</span></button>
     <span id="autoNav" style="display:contents">
-    <button data-view="today">Autopilot</button>
-    <button data-view="find">Find people</button>
-    <button data-view="prospects">Prospects</button>
-    <button data-view="queue">Queue <span class="count hide" id="nQueue"></span></button>
-    <button data-view="send">Send</button>
-    <button data-view="replies">Replies <span class="count hide" id="nReplies"></span></button>
-    <button data-view="conversations">Conversations <span class="count hide" id="nConv"></span></button>
-    <button data-view="results">Results</button>
+    <div class="g">Find</div>
+    <button data-view="find" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20"/></svg><span class="t">Find people</span></button><button data-view="conversations" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="t">Conversations</span> <span class="count hide" id="nConv"></span></button><button data-view="prospects" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.5 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500"/></svg><span class="t">Prospects</span></button>
+    <div class="g">Write and send</div>
+    <button data-view="today" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg><span class="t">Autopilot</span></button><button data-view="queue" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span class="t">Queue</span> <span class="count hide" id="nQueue"></span></button><button data-view="send" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.500-6.500z"/></svg><span class="t">Send</span></button><button data-view="replies" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10c3.500 0 6 2 6 6"/></svg><span class="t">Replies</span> <span class="count hide" id="nReplies"></span></button><button data-view="results" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="t">Results</span></button>
     </span>
-    <div class="grow"></div>
-    <button data-view="products" id="navProducts">Products</button>
-    <button data-view="settings">Settings</button>
+    <div class="g">Set up</div>
+    <button data-view="products" class="" id="navProducts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span class="t">Apps</span></button><button data-view="settings" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg><span class="t">Settings</span></button>
+    <button id="navMore" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg><span class="t">More</span></button>
   </nav>
   <main>
     <header class="top">
       <h1 id="title">Daily five</h1>
-      <div class="seg" id="productSeg"></div>
+      <label class="pick" id="productPick" style="margin:0"><span>App</span><select id="productSel" aria-label="App"></select></label>
     </header>
     <div id="view"></div>
   </main>
@@ -175,27 +241,32 @@ async function boot() {
 // The autopilot screens stay out of the way until automatic work is switched on.
 function showNav() {
   const on = !!S.setup?.automation?.on;
-  $('#autoNav').classList.toggle('hide', !on); $('#navProducts').classList.toggle('hide', !on);
-  if (!on && !['five', 'settings'].includes(S.view)) S.view = 'five';
+  $('#autoNav').classList.toggle('hide', !on); $('#nav').classList.toggle('auto', on);
+  if (!on && !['five', 'products', 'settings'].includes(S.view)) S.view = 'five';
 }
+const byName = () => [...S.products].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+function setProduct(id) { S.product = id; store.set('product', id); renderProductSeg(); }
 function renderProductSeg() {
-  $('#productSeg').innerHTML = S.products.map(p => `<button data-p="${p.id}" class="${p.id === S.product ? 'on' : ''}">${esc(p.name)}${p.paused ? ' ⏸' : ''}</button>`).join('');
-  $('#productSeg').querySelectorAll('button').forEach(b => b.onclick = () => { S.product = b.dataset.p; store.set('product', S.product); renderProductSeg(); go(S.view); refreshBadges(); });
+  const el = $('#productSel');
+  el.innerHTML = byName().map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.paused ? ' (paused)' : ''}</option>`).join('');
+  el.value = S.product;
+  el.onchange = () => { setProduct(el.value); go(S.view); refreshBadges(); };
 }
-$('#nav').querySelectorAll('button[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
+$('#navMore').onclick = () => { const o = $('#nav').classList.toggle('open'); $('#navMore').setAttribute('aria-expanded', o); };
+$('#nav').querySelectorAll('button[data-view]').forEach(b => b.onclick = () => { S.app = ''; $('#nav').classList.remove('open'); $('#navMore').setAttribute('aria-expanded', false); go(b.dataset.view); scrollTo(0, 0); });
 
-const TITLES = { five: 'Daily five', today: 'Autopilot', find: 'Find people', prospects: 'Prospects', queue: 'Queue', send: 'Send', replies: 'Replies', conversations: 'Conversations', results: 'Results', products: 'Products', settings: 'Settings' };
+const TITLES = { five: 'Daily five', today: 'Autopilot', find: 'Find people', prospects: 'Prospects', queue: 'Queue', send: 'Send', replies: 'Replies', conversations: 'Conversations', results: 'Results', products: 'Apps', settings: 'Settings' };
 async function go(view) {
   S.view = view; store.set('view', view);
-  $('#nav').querySelectorAll('button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  $('#nav').querySelectorAll('button[data-view]').forEach(b => { b.classList.toggle('on', b.dataset.view === view); if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   // Until the database is connected, every screen shows what's left to set up.
   if (!S.products.length) {
-    $('#title').textContent = 'Finish setup'; $('#productSeg').classList.add('hide');
+    $('#title').textContent = 'Finish setup'; $('#productPick').classList.add('hide');
     try { await VIEWS.setup(); } catch (e) { $('#view').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
     return;
   }
   $('#title').textContent = TITLES[view];
-  $('#productSeg').classList.toggle('hide', view === 'settings' || view === 'five');
+  $('#productPick').classList.toggle('hide', view === 'settings' || view === 'five' || (view === 'products' && !S.app));
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
   try { await VIEWS[view](); } catch (e) { $('#view').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
 }
@@ -249,7 +320,7 @@ VIEWS.setup = async () => {
 VIEWS.five = async () => {
   const d = await api('five.list'), open = store.get('fopen', '');
   const signed = r => r.body + (channel(r.contact) === 'email' && d.footer ? '\n\n--\n' + d.footer : '');
-  const count = (label, rows) => rows.length ? `<h3>${label}</h3><table><tr><th>Offer</th><th class="num">Sent</th><th class="num">Replied</th><th class="num">Yes</th></tr>
+  const count = (label, rows) => rows.length ? `<h3>${label}</h3><table><tr><th>App or offer</th><th class="num">Sent</th><th class="num">Replied</th><th class="num">Yes</th></tr>
     ${rows.map(o => `<tr><td>${esc(o.offer)}${o.change ? ' <span class="pill bad">30 sent, no reply: change the message</span>' : ''}</td><td class="num">${o.sent}</td><td class="num">${o.replied}</td><td class="num">${o.yes}</td></tr>`).join('')}</table>` : '';
   const openBtn = r => { const t = encodeURIComponent(signed(r).replace(/\n/g, '\r\n')), c = channel(r.contact);
     return c === 'email' ? `<a class="btn primary" href="mailto:${encodeURIComponent(r.contact)}?subject=${encodeURIComponent(r.subject || '')}&body=${t}">Open in email</a>`
@@ -257,32 +328,46 @@ VIEWS.five = async () => {
       : `<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(r.contact)}" data-copyfirst>Copy and open page</a>`; };
   const done = Math.min(d.sentToday, d.perDay);
   $('#view').innerHTML = `
-    <div class="card"><div class="row"><div style="flex:1"><h2>${d.weekend ? "It's the weekend. Nothing to send." : done >= d.perDay ? 'Done for today.' : d.today.length ? `${done} of ${d.perDay} sent today` : 'Nobody to write to today'}</h2>
-      <p class="sub" style="margin:0">${d.weekend ? 'The next five are here on Monday.' : done >= d.perDay ? 'Stop here and come back tomorrow.' : d.today.length ? 'Open each one, read it, send it yourself, then press Sent.' : d.later ? `The next ones start on ${esc(d.later)}.` : 'Add people below.'}</p></div>
-      <span class="small muted">${d.waiting} waiting</span></div></div>
+    <div class="day"><div class="n" aria-hidden="true">${done}</div>
+      <div><h2>${d.weekend ? "It's the weekend. Nothing to send." : done >= d.perDay ? 'Done for today' : d.today.length ? `${done} of ${d.perDay} sent today` : 'Nobody to write to today'}</h2>
+      <p>${d.weekend ? 'The next five are here on Monday.' : done >= d.perDay ? 'Stop here and come back tomorrow.' : d.today.length ? 'Open each one, read it, send it yourself, then press Sent.' : d.later ? `The next ones start on ${esc(d.later)}.` : 'Add people below and five will be here each weekday.'} ${d.waiting ? `${d.waiting} waiting.` : ''}</p></div>
+      <div class="five" aria-hidden="true">${Array.from({ length: d.perDay }, (_, i) => `<i class="${i < done ? 'd' : ''}"></i>`).join('')}</div></div>
     ${!d.footer ? `<div class="note warn"><b>Add your name and postal address once.</b> US law asks for it on business emails, with a way to say no. It goes under every email.
-      <textarea id="fFoot" style="margin-top:8px;min-height:100px" placeholder="Your name, business&#10;Postal address&#10;Reply &quot;no&quot; and I won't write again."></textarea><button class="btn small" id="fFootSave" style="margin-top:8px">Save</button></div>` : ''}
-    ${d.today.map(r => `<div class="card" data-id="${r.id}">
-      <div class="row"><b style="font-size:16px">${esc(r.name)}</b><span class="pill">${esc(r.offer)}</span></div><p class="small muted" style="margin:2px 0 8px;overflow-wrap:anywhere">${esc(r.contact)}</p>
-      ${channel(r.contact) === 'email' ? `<input data-e="subject" aria-label="Subject" value="${esc(r.subject)}" style="margin-bottom:8px">` : ''}
+      <textarea id="fFoot" style="margin-top:10px;min-height:100px" aria-label="Name and postal address" placeholder="Your name, business&#10;Postal address&#10;Reply &quot;no&quot; and I won't write again."></textarea><button class="btn small" id="fFootSave" style="margin-top:10px">Save</button></div>` : ''}
+    ${d.today.map((r, i) => `<details class="msg" data-id="${r.id}" ${i ? '' : 'open'}>
+      <summary><b>${esc(r.name)}</b><span class="pill">${esc(r.offer)}</span><span class="muted">${esc(r.contact)}</span>${r.subject ? `<span class="muted sj">${esc(r.subject)}</span>` : ''}</summary>
+      <div class="in">
+      ${channel(r.contact) === 'email' ? `<input data-e="subject" aria-label="Subject" value="${esc(r.subject)}" style="margin-bottom:10px">` : ''}
       <textarea class="mail" data-e="body" aria-label="Message">${esc(r.body)}</textarea>
-      <div class="row" style="margin-top:10px">${openBtn(r)}<button class="btn" data-m="sent">Sent</button><span style="flex:1"></span><button class="btn small" data-copy>Copy</button><button class="btn small" data-m="skip">Skip</button></div></div>`).join('')}
+      <div class="row" style="margin-top:12px">${openBtn(r)}<button class="btn" data-m="sent">Sent</button><span style="flex:1"></span><button class="btn small" data-copy>Copy</button><button class="btn small" data-m="skip">Skip</button></div></div></details>`).join('')}
+    ${d.today.length ? '<div style="height:26px"></div>' : ''}
     ${d.followUp.length ? `<div class="card"><h2>One reminder each</h2><p class="sub">Sent a week ago, no reply yet. Reply once in the same email, then leave them alone.</p>
-      ${d.followUp.map(r => `<div class="row" data-id="${r.id}" style="padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:150px"><b>${esc(r.name)}</b><br><span class="small muted">${esc(r.contact)}</span></span><button class="btn small" data-remind="${esc(r.name)}">Copy reminder</button><button class="btn small" data-m="followed">Sent</button></div>`).join('')}</div>` : ''}
+      ${d.followUp.map(r => `<div class="row" data-id="${r.id}" style="padding:12px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:150px"><b>${esc(r.name)}</b><br><span class="small muted">${esc(r.contact)}</span></span><button class="btn small" data-remind="${esc(r.name)}">Copy reminder</button><button class="btn small" data-m="followed">Sent</button></div>`).join('')}</div>` : ''}
     ${d.open.length ? `<div class="card"><h2>Waiting for answers</h2><p class="sub">Press what happened when someone writes back.</p>
       ${d.open.map(r => `<div data-id="${r.id}" style="padding:10px 0;border-top:1px solid var(--line)"><b>${esc(r.name)}</b> <span class="small muted">${esc(r.offer)}, sent ${fmtDate(r.sent_at)}</span> ${r.status === 'replied' ? '<span class="pill good">Replied</span>' : ''}
         <div class="row" style="margin-top:6px;gap:6px">${r.status === 'sent' ? '<button class="btn small" data-m="replied">Replied</button>' : ''}<button class="btn small" data-m="yes">Yes</button><button class="btn small" data-m="no">No</button><button class="btn small danger" data-m="stop">Don't contact again</button>${r.status === 'sent' ? '<button class="btn small" data-m="unsent">Not sent</button>' : ''}</div></div>`).join('')}</div>` : ''}
     ${d.all.length ? `<div class="card"><h2>Friday count</h2>${count('This week', d.week)}${count('Since the start', d.all)}</div>` : ''}
     <div class="card"><h2>Add people</h2>
-      <div class="grid2"><div><label>Offer</label><input id="aOffer" list="aOffers" placeholder="Automatic videos"><datalist id="aOffers">${[...new Set([...d.upcoming, ...d.open, ...d.all].map(x => x.offer))].map(o => `<option value="${esc(o)}">`).join('')}</datalist></div>
-        <div><label>Name</label><input id="aName"></div><div><label>Email, web link or +phone</label><input id="aContact"></div><div><label>Subject <small>emails only</small></label><input id="aSubject"></div></div>
-      <label>Message</label><textarea id="aBody"></textarea>
+      <p class="sub">Pick the app, and what you may say about it appears beside the message.</p>
+      <div class="compose"><div>
+      <label for="aOffer" style="margin-top:0">What it's for</label><select id="aOffer">${byName().map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">Something else</option></select>
+      <input id="aOther" class="hide" placeholder="Automatic videos" aria-label="What it's for" style="margin-top:8px">
+      <div class="grid2" style="gap:0 16px"><div><label for="aName">Name</label><input id="aName"></div><div><label for="aContact">Email, web link or +phone</label><input id="aContact" autocapitalize="none"></div></div>
+      <label for="aSubject">Subject <small>emails only</small></label><input id="aSubject">
+      <label for="aBody">Message</label><textarea id="aBody" class="mail"></textarea>
       <label>Not before <small>optional</small></label><input id="aFrom" type="date">
-      <div class="row" style="margin-top:10px"><button class="btn primary" id="aAdd">Add</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="aAdd">Add to the list</button></div>
+      </div><div class="facts" id="aFacts"></div></div>
       <details style="margin-top:14px" ${open === 'csv' ? 'open' : ''}><summary>Add a whole list</summary>
-        <p class="small muted">A CSV file with the columns offer, name, contact, subject, message, send_from.</p><input type="file" id="aFile" accept=".csv,text/csv,text/plain"></details>
+        <p class="small muted">A CSV file with the columns offer, name, contact, subject, message, send_from. Write the app's name in the offer column.</p><input type="file" id="aFile" accept=".csv,text/csv,text/plain"></details>
       <div id="aLog"></div></div>
     ${d.footer ? `<div class="card"><h2>Under every email</h2><textarea id="fFoot" style="min-height:100px">${esc(d.footer)}</textarea><button class="btn small" id="fFootSave" style="margin-top:8px">Save</button></div>` : ''}`;
+  const facts = () => {
+    const p = S.products.find(x => x.id === $('#aOffer').value), li = t => `<ul>${String(t || '').split('\n').filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    $('#aOther').classList.toggle('hide', !!p); $('#aFacts').classList.toggle('hide', !p);
+    if (p) { store.set('offer', p.id); $('#aFacts').innerHTML = `<b>Who to write to</b>${esc(p.buyer)}<b>What to offer</b>${esc(p.offer)}<b>Price</b>${esc(p.price)}<b>What you can say</b>${li(p.proof)}<b>Never say</b>${li(p.never_say)}`; }
+  };
+  $('#aOffer').value = store.get('offer', 'dispatch911'); if (!$('#aOffer').value) $('#aOffer').selectedIndex = 0; $('#aOffer').onchange = facts; facts();
   const all = [...d.today, ...d.followUp, ...d.open], rowOf = el => all.find(r => r.id === el.closest('[data-id]').dataset.id);
   const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Copied.'); } catch { toast('Could not copy. Select the text and copy it.'); } };
   $('#view').querySelectorAll('[data-e]').forEach(el => el.oninput = () => {
@@ -304,7 +389,7 @@ VIEWS.five = async () => {
     const msg = `<div class="note ${r.problems.length ? 'warn' : 'good'}">Added ${r.added}.${r.problems.length ? ' Not added:<br>' + r.problems.map(esc).join('<br>') : ''}</div>`;
     if (r.added) await go('five'); $('#aLog').innerHTML = msg;
   };
-  $('#aAdd').onclick = async () => { try { await add([{ offer: $('#aOffer').value, name: $('#aName').value, contact: $('#aContact').value, subject: $('#aSubject').value, body: $('#aBody').value, send_from: $('#aFrom').value }]); } catch (e) { toast(e.message); } };
+  $('#aAdd').onclick = async () => { try { await add([{ offer: S.products.find(p => p.id === $('#aOffer').value)?.name || $('#aOther').value, name: $('#aName').value, contact: $('#aContact').value, subject: $('#aSubject').value, body: $('#aBody').value, send_from: $('#aFrom').value }]); } catch (e) { toast(e.message); } };
   $('#aFile').onchange = async e => { try { await add(parseCSV(await readFile(e.target.files[0])).rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.toLowerCase(), v])))); } catch (x) { toast(x.message); } };
 };
 const channel = c => /^https?:/i.test(c) ? 'link' : /^\+/.test(c) ? 'phone' : 'email';
@@ -320,7 +405,7 @@ VIEWS.today = async () => {
   const c = pl.counts, drafts = q.messages.filter(m => m.status === 'draft').length, approved = q.messages.length - drafts;
   const mySenders = S.senders.filter(s => s.product_id === p.id);
   const missing = [];
-  if (!p.from_name || !p.postal_address) missing.push(`your name and postal address on <a href="#" data-go="products">Products</a>`);
+  if (!p.from_name || !p.postal_address) missing.push(`your name and postal address on <a href="#" data-go="products">Apps</a>`);
   if (!mySenders.length) missing.push(`a sending inbox in <a href="#" data-go="settings">Settings</a>`);
   if (mySenders.some(s => s.mode !== 'browser') && !ap.serverGmail) missing.push(`the Google service account (<code>GOOGLE_SA_EMAIL</code> and <code>GOOGLE_SA_KEY</code>) in Cloudflare`);
   $('#view').innerHTML = `
@@ -383,7 +468,7 @@ VIEWS.today = async () => {
     b.disabled = false;
   });
 };
-function wireGo() { $('#view').querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.go); }); }
+function wireGo() { $('#view').querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.go === 'products') S.app = S.product; go(a.dataset.go); }); }
 async function reloadProducts() { S.setup = await api('setup.status'); S.products = S.setup.products; S.senders = S.setup.senders; renderProductSeg(); }
 
 // ---------------------------------------------------------------- Find
@@ -828,7 +913,7 @@ VIEWS.replies = async () => {
     ${r.replies.length ? r.replies.map(x => `<div class="card" data-id="${x.id}">
       <div class="row"><b style="flex:1">${esc(x.prospect?.name || x.from_addr)}</b><span class="pill ${LABELS[x.label]?.[1] || ''}">${LABELS[x.label]?.[0] || esc(x.label)}</span><span class="muted small">${fmtTime(x.received_at)}</span></div>
       <p class="small muted" style="margin:2px 0 8px">${esc(x.from_addr)}</p>
-      <div style="white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px">${esc(x.body)}</div>
+      <div style="white-space:pre-wrap;background:var(--soft);border-radius:4px;padding:12px">${esc(x.body)}</div>
       ${x.handled ? (x.answer ? `<p class="small muted">Answered: ${esc(x.answer)}</p>` : '') : `
         ${['interested', 'question', 'wrong_person'].includes(x.label) ? `<label>Your answer <small>drafted for you, edit freely</small></label><textarea class="mail" data-f="answer">${esc(x.answer || '')}</textarea>` : ''}
         <div class="row" style="margin-top:10px">
@@ -901,7 +986,7 @@ VIEWS.conversations = async () => {
   const caps = Object.entries(q.sentToday).filter(([, n]) => n > 0);
   $('#view').innerHTML = `
     ${!st.xai ? `<div class="note warn">Add <code>XAI_API_KEY</code> in Cloudflare to start looking for conversations.</div>` : ''}
-    ${!rd.on ? `<div class="note">Conversations are off for ${esc(p.name)}. Turn them on under <a href="#" data-go="products">Products</a>.</div>` : ''}
+    ${!rd.on ? `<div class="note">Conversations are off for ${esc(p.name)}. Turn them on under <a href="#" data-go="products">Apps</a>.</div>` : ''}
     <div class="card">
       <div class="row"><div class="grow-text" style="flex:1"><h2>People asking for help</h2>
         <p class="sub" style="margin:0">${rd.on ? `Looking on ${on.join(', ') || 'no sites yet'} every ${st.settings.scanEveryHours} hours. ` : ''}Each one comes with a reply drafted from your product file. You post it yourself, so your accounts stay safe.</p></div>
@@ -928,7 +1013,7 @@ function convCard(r, tab, overCap) {
     <div class="row"><span class="pill ${r.score >= 85 ? 'good' : r.score >= 70 ? 'warn' : ''}">${r.score}</span><b>${PLATFORM[r.platform]}</b><span class="muted small">@${esc(r.author)}${r.posted_at ? ' · ' + esc(r.posted_at) : ''}</span>
       <span style="flex:1"></span><a class="small" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open post</a></div>
     <p class="small muted" style="margin:8px 0 4px">${esc(r.reason)}</p>
-    <div style="white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px;font-size:14px">${esc(r.text)}</div>
+    <div style="white-space:pre-wrap;background:var(--soft);border-radius:4px;padding:12px">${esc(r.text)}</div>
     ${tab === 'new' ? `
       <label>Your reply <small>${r.draft.includes('{{LINK}}') ? '{{LINK}} becomes your tracked link' : 'No link: help only'}${lim ? ` · <span data-len>${len}</span>/${lim}` : ''}</small></label>
       <textarea class="mail" data-f="draft" style="min-height:120px">${esc(r.draft)}</textarea>
@@ -1057,21 +1142,34 @@ function clickCard(st) {
   </div>`;
 }
 
-// ---------------------------------------------------------------- Products
+// ---------------------------------------------------------------- Apps
+async function appList() {
+  const all = Object.fromEntries((await api('five.list')).all.map(o => [o.offer, o]));
+  const k = (n, l) => `<span class="k"><b>${n || 0}</b>${l}</span>`;
+  $('#view').innerHTML = `<p class="sub">${S.products.length} apps. The numbers count messages from the Daily five. Open an app to change its price or what may be said about it.</p>
+    <div class="apps">${byName().map(p => { const o = all[p.name] || {}; return `<button type="button" data-app="${esc(p.id)}"><span class="nm">${esc(p.name)}${p.paused ? ' <span class="pill warn">Paused</span>' : ''}</span>
+      <span class="by"><em>${esc(p.price)}</em>${esc(p.buyer)}</span>${k(o.sent, 'sent')}${k(o.replied, 'replied')}${k(o.yes, 'yes')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>`; }).join('')}</div>`;
+  $('#view').querySelectorAll('[data-app]').forEach(b => b.onclick = () => { S.app = b.dataset.app; setProduct(S.app); go('products'); scrollTo(0, 0); });
+}
+
 VIEWS.products = async () => {
+  if (!S.app) return appList();
   const p = product();
   const f = (k, l, help, rows) => `<label>${l} <small>${help || ''}</small></label><textarea data-k="${k}" style="min-height:${rows || 80}px">${esc(p[k] || '')}</textarea>`;
   const rd = p.radar || {};
+  $('#title').textContent = p.name;
   $('#view').innerHTML = `
-    ${p.paused ? `<div class="note bad"><b>Paused.</b> ${esc(p.paused_reason || '')} <button class="btn small" id="resume">Resume sending</button></div>` : ''}
+    <p style="margin:-10px 0 18px"><button class="btn small" id="appsBack">All apps</button></p>
+    ${p.paused ? `<div class="note bad"><b>Paused.</b> ${esc(p.paused_reason || '')} <button class="btn small" id="resume" style="margin-top:8px">Resume sending</button></div>` : ''}
     <div class="card">
-      <h2>${esc(p.name)} product file</h2>
+      <h2>What's true about ${esc(p.name)}</h2>
       <p class="sub">The writer may only say what's written here. Keep it true; never add a customer count or testimonial you can't show.</p>
       <div class="grid2">
         <div><label>Your name on emails</label><input data-k="from_name" value="${esc(p.from_name || '')}" placeholder="Raghav Shaligram"></div>
         <div><label>Postal address <small>required in every email (CAN-SPAM)</small></label><input data-k="postal_address" value="${esc(p.postal_address || '')}" placeholder="PO Box 123, City, ST 00000"></div>
       </div>
-      <div class="grid2"><div><label>Website</label><input data-k="site" value="${esc(p.site || '')}"></div><div><label>Price</label><input data-k="price" value="${esc(p.price || '')}"></div></div>
+      <label>Website</label><input data-k="site" value="${esc(p.site || '')}">
+      ${f('price', 'Price', 'exactly as on the site', 80)}
       ${f('buyer', 'Who buys')}
       ${f('pains', 'Their pains', 'one per line', 100)}
       ${f('proof', 'What is true about the product', 'the only claims allowed, one per line', 120)}
@@ -1103,6 +1201,7 @@ VIEWS.products = async () => {
       ${rd.lastScanAt ? `<p class="small muted">Last looked ${fmtTime(rd.lastScanAt)}: ${esc(rd.lastScanSummary || '')}</p>` : ''}
     </div>
     <div class="row"><button class="btn primary" id="pSave">Save ${esc(p.name)}</button><span id="pMsg" class="muted small"></span></div>`;
+  $('#appsBack').onclick = () => { S.app = ''; go('products'); scrollTo(0, 0); };
   const rb = $('#resume'); if (rb) rb.onclick = async () => { await api('products.resume', { id: p.id }); await reloadProducts(); go('products'); };
   $('#pSave').onclick = async () => {
     const out = { id: p.id };
@@ -1130,11 +1229,11 @@ VIEWS.settings = async () => {
     <div class="card"><h2>Automatic work</h2>
       <p class="sub">Off: nothing is read, written or sent unless you press a button. On: the app writes emails and sends the approved ones from your sending inboxes, on weekdays in US business hours.</p>
       <label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoOn" style="width:auto" ${s.automation?.on ? 'checked' : ''}> Automatic work is on</label>
-      <label class="${s.automation?.on ? '' : 'hide'}" style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoWarm" style="width:auto" ${s.automation?.warmup ? 'checked' : ''}> Let my sending inboxes email each other to warm up <small>(Google's rules discourage this)</small></label>
+      <label class="${s.automation?.on ? '' : 'hide'}" style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoWarm" style="width:auto" ${s.automation?.warmup ? 'checked' : ''}> <span>Let my sending inboxes email each other to warm up <small>(Google's rules discourage this)</small></span></label>
     </div>
     <span class="${s.automation?.on ? '' : 'hide'}">
     <div class="card"><h2>Sending inboxes</h2>
-      <p class="sub">Google Workspace inboxes on your separate sending domains (never pdfmacro.com, keephoa.com or ringsparrow.com). Each belongs to one product, and optionally one segment. New inboxes warm up on their own for 14 days (they need a partner inbox on another domain), then cold email starts at 5 a day and rises by 2 every 3 days up to the maximum you set. 25 is a safe maximum.</p>
+      <p class="sub">Google Workspace inboxes on your separate sending domains (never an app's own domain). Each belongs to one product, and optionally one segment. New inboxes warm up on their own for 14 days (they need a partner inbox on another domain), then cold email starts at 5 a day and rises by 2 every 3 days up to the maximum you set. 25 is a safe maximum.</p>
       <table id="sTbl"><tr><th>Inbox</th><th>Product</th><th>Segment</th><th>Sends</th><th class="num">Max a day</th><th></th></tr>
         ${rows.map(r => senderRow(r)).join('')}</table>
       <div class="row" style="margin-top:10px"><button class="btn" id="sAdd">Add inbox</button><button class="btn primary" id="sSave">Save inboxes</button></div>
@@ -1199,7 +1298,8 @@ VIEWS.settings = async () => {
   $('#sAdd').onclick = () => { $('#sTbl').insertAdjacentHTML('beforeend', senderRow({ email: '', product_id: S.product, segment: '', daily_cap: 10 })); wireRows(); };
   $('#sSave').onclick = async () => {
     const list = [...$('#sTbl').querySelectorAll('tr[data-s]')].map(tr => Object.fromEntries([...tr.querySelectorAll('[data-f]')].map(el => [el.dataset.f, el.type === 'checkbox' ? el.checked : el.value.trim()]))).filter(r => r.email);
-    const bad = list.find(r => /@(pdfmacro|keephoa|ringsparrow)\.com$/i.test(r.email));
+    const own = new Set(S.products.map(p => { try { return new URL(p.site).hostname.replace(/^www\./, ''); } catch { return ''; } }));
+    const bad = list.find(r => own.has(String(r.email).toLowerCase().split('@')[1]));
     if (bad) return toast(`Don't cold-email from ${bad.email.split('@')[1]}: use a separate sending domain.`, 6000);
     try { const r = await api('senders.save', { list }); S.senders = r.senders; toast('Saved.'); go('settings'); } catch (e) { toast(e.message); }
   };

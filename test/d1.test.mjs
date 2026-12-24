@@ -46,7 +46,7 @@ const person = (n, x = {}) => ({ offer: 'Dispatcher colleges', name: 'College ' 
 
 test('daily five: checks the list, hands out five on weekdays, counts answers', async () => {
   useD1(sqliteD1());
-  const add = await A['five.add']({ rows: [...Array.from({ length: 7 }, (_, n) => person(n)), person(0), person(8, { contact: 'not an address' }), person(9, { message: 'Hi [name]' }), person(10, { send_from: '2027-01-11' }), person(11, { contact: '+91 98765 43210', subject: '' })] });
+  const add = await A['five.add']({ rows: [...Array.from({ length: 7 }, (_, n) => person(n)), person(0), person(8, { contact: 'not an address' }), person(9, { message: 'Hi [name]' }), person(10, { send_from: '2027-01-11' }), person(11, { contact: '+1 512 555 0143', subject: '' })] });
   assert.equal(add.added, 9); assert.equal(add.problems.length, 3, add.problems.join());
   assert.equal((await A['five.add']({ rows: [person(1)] })).added, 0, 'nobody twice');
   let l = await F.fiveActions['five.list']({}, MON);

@@ -20,6 +20,8 @@ export function channelOf(contact) {
   if (/^\+\d[\d\s()-]{7,17}$/.test(contact)) return 'phone';
   return '';
 }
+// US customers only, never India: the owner's standing rule for every app.
+const INDIAN = /^\+91\d{10}$|@[^@]+\.in$|^https?:\/\/[^/]+\.in(\/|$)/i;
 const normal = c => { const s = text(c, 300), k = channelOf(s); return k === 'email' ? s.toLowerCase() : k === 'phone' ? '+' + s.replace(/\D/g, '') : s; };
 
 export function numbers(rows, since) {
@@ -60,6 +62,7 @@ export const fiveActions = {
     rows.forEach((r, i) => {
       const x = { offer: text(r.offer, 60), name: text(r.name, 120), contact: normal(r.contact), subject: text(r.subject, 150), body: text(r.body ?? r.message, 4000), send_from: text(r.send_from, 10) || null };
       const bad = !x.offer ? 'no offer' : !x.name ? 'no name' : !channelOf(x.contact) ? 'contact must be an email, a web link, or a phone number starting with +'
+        : INDIAN.test(x.contact) ? 'Indian contact, and your rule is US only'
         : !x.body ? 'no message' : channelOf(x.contact) === 'email' && !x.subject ? 'no subject'
         : /\{\{|\}\}|\[[^\]]*\]|\bTODO\b/.test(x.body + x.subject) ? 'a blank is still unfilled'
         : x.send_from && !/^\d{4}-\d\d-\d\d$/.test(x.send_from) ? 'date must look like 2027-01-04' : seen.has(x.contact) ? 'same contact twice' : '';

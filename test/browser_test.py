@@ -59,12 +59,16 @@ try:
         # Gate
         pg.fill('#keyIn', 'wrong'); pg.click('#keyBtn'); expect(pg.locator('#keyErr')).to_contain_text('Wrong app key')
         pg.fill('#keyIn', 'test-key'); pg.click('#keyBtn'); expect(pg.locator('#title')).to_have_text('Daily five'); pg.click('button[data-view=today]'); expect(pg.locator('#title')).to_have_text('Autopilot')
-        pg.click('#productSeg button[data-p=ringsparrow]')
+        pg.select_option('#productSel', 'ringsparrow')
         expect(pg.locator('.note.warn')).to_contain_text('postal address')
         pg.screenshot(path=f'{OUT}/01-today-empty.png', full_page=True)
 
         # Product file
         pg.click('nav button[data-view=products]')
+        expect(pg.locator('.apps button')).to_have_count(11)
+        expect(pg.locator('.apps')).to_contain_text('$69/mo or $660/yr')
+        pg.screenshot(path=f'{OUT}/02-apps.png', full_page=True)
+        pg.click('.apps button[data-app=ringsparrow]'); expect(pg.locator('#title')).to_have_text('RingSparrow')
         pg.fill('[data-k=from_name]', 'Raghav Shaligram'); pg.fill('[data-k=postal_address]', 'PO Box 1, Austin, TX 78701')
         pg.click('#pSave'); expect(pg.locator('#toast')).to_have_text('Saved.')
         pg.screenshot(path=f'{OUT}/02-products.png', full_page=True)
@@ -142,7 +146,7 @@ try:
         assert len(sent) == 2 and sent[1]['threadId'] == 'th1' and 'In-Reply-To: <rp1@mail.gmail.com>' in sent[1]['raw'], sent[1]['raw'][:500]
 
         # Conversations (KeepHOA): look, edit, copy and open, mark posted, tracked link
-        pg.click('#productSeg button[data-p=keephoa]')
+        pg.select_option('#productSel', 'keephoa')
         pg.click('nav button[data-view=conversations]')
         pg.click('#cScan')
         expect(pg.locator('#cList .card[data-id]')).to_have_count(1, timeout=20000)
@@ -172,7 +176,7 @@ try:
         expect(pg.locator('#cList')).to_contain_text('1 clicks')
         pg.click('nav button[data-view=results]')
         expect(pg.locator('#view')).to_contain_text('Replies that worked')
-        pg.click('#productSeg button[data-p=ringsparrow]')
+        pg.select_option('#productSel', 'ringsparrow')
 
         # Results and Today
         pg.click('nav button[data-view=results]')
@@ -186,8 +190,13 @@ try:
         pg.select_option('#apMode', 'on'); expect(pg.locator('#view')).to_contain_text('Autopilot: On')
         pg.screenshot(path=f'{OUT}/10-today.png', full_page=True)
 
-        # Phone width
+        # Phone width: every screen fits, and More opens the rest of the menu
         pg.set_viewport_size({'width': 390, 'height': 844})
+        for v in ['five', 'products', 'settings', 'find', 'conversations', 'results', 'replies']:
+            if not pg.locator(f'nav button[data-view={v}]').is_visible(): pg.click('#navMore')
+            pg.click(f'nav button[data-view={v}]'); pg.wait_for_timeout(300)
+            sw = pg.evaluate('document.documentElement.scrollWidth')
+            assert sw <= 392, f'{v}: horizontal scroll at phone width: {sw}'
         pg.click('nav button[data-view=queue]'); pg.wait_for_timeout(500)
         sw = pg.evaluate('document.documentElement.scrollWidth')
         assert sw <= 392, f'horizontal scroll at phone width: {sw}'
