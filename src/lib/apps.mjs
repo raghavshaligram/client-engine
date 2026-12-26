@@ -44,7 +44,7 @@ export const NEW_APPS = [
       { id: 'academies', name: 'Public safety academies', ask: 'Would it help to try it with one class?', landing: 'https://911dispatchertest.com' },
     ],
     radar: radar(['criticall practice test', '911 dispatcher test help', 'failed criticall test', 'dispatcher typing test practice', 'criticall data entry tips', 'how to pass 911 dispatcher test', 'dispatcher hiring test what to expect'],
-      ['911dispatchers', 'jobs'], ['JobTestPrep', 'PrepTerminal', 'free typing sites']),
+      ['911dispatchers'], ['JobTestPrep', 'PrepTerminal', 'free typing sites']),
   }),
   app({
     id: 'afoqt', name: 'AFOQT Practice Tests', site: 'https://afoqtpracticetests.com',
@@ -68,7 +68,7 @@ export const NEW_APPS = [
     ],
     segments: [{ id: 'rotc', name: 'Air Force ROTC detachments', ask: 'Could I send invites for cadets testing this spring?', landing: 'https://afoqtpracticetests.com' }],
     radar: radar(['afoqt study tips', 'afoqt table reading practice', 'afoqt instrument comprehension help', 'afoqt block counting', 'retaking the afoqt', 'afoqt pilot score improve', 'best afoqt prep'],
-      ['AFROTC', 'airforceots', 'AirForce'], ['Barron\'s', 'Trivium', 'Mometrix']),
+      ['airforceots', 'AFROTC', 'AirForceRecruits', 'Militaryfaq'], ['Barron\'s', 'Trivium', 'Mometrix']),
   }),
   app({
     id: 'balanceextract', name: 'BalanceExtract', site: 'https://balanceextract.com',
@@ -123,7 +123,7 @@ export const NEW_APPS = [
       { id: 'staffing', name: 'Staffing agencies', ask: 'Would it be useful for candidates before a data entry test?', landing: 'https://10keytypingtest.com' },
     ],
     radar: radar(['10 key test for a job', 'what is a good kph 10 key', 'data entry test practice', 'how to get faster at 10 key', '10 key certification online'],
-      ['dataentry', 'jobs', 'WorkOnline'], ['TypingTest.com', 'Ratatype']),
+      ['dataentry', 'typing', 'WorkOnline', 'RemoteJobs'], ['TypingTest.com', 'Ratatype']),
   }),
   app({
     id: 'harvestmath', name: 'HarvestMath', site: 'https://harvestmath.com',

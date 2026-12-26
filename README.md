@@ -2,7 +2,7 @@
 
 One Cloudflare Worker with two parts:
 
-1. **Daily five** (what you use): five personal messages a day, weekdays only. The app keeps the list, opens each message ready in your own email or WhatsApp, and counts sent, replied and yes per offer. It never sends anything itself.
+1. **Emails** (what you use): five personal messages a day, weekdays only. The app keeps the list, opens each message ready in your own email or WhatsApp, and counts sent, replied and yes per offer. It never sends anything itself.
 2. **Autopilot** (off until you switch it on in Settings): finds prospects, writes and checks emails, sends the ones you approved from Google Workspace inboxes, reads replies, and looks for people asking for help.
 
 ## Put it on Cloudflare (about 10 minutes, once)
@@ -22,7 +22,7 @@ PDFMacro, KeepHOA, RingSparrow and Nodstage are in `src/lib/products.mjs`; 911Di
 
 CanvasCub starts paused, because its site is still on a temporary address. Every app is US only: Indian phone numbers and `.in` addresses are refused.
 
-## Daily five
+## Emails (five a day)
 
 - Add people one at a time, or a CSV with the columns `offer,name,contact,subject,message,send_from`. `contact` is an email, a web link (contact form, LinkedIn), or a phone number starting with `+`. `send_from` is optional, like `2027-01-04`.
 - The same person can't be added twice, and anyone who said no thanks for good can't be added again.

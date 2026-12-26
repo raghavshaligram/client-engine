@@ -116,6 +116,13 @@ summary{cursor:pointer}
 .facts{background:var(--soft);border-radius:var(--radius);padding:16px 18px;align-self:start;font-size:15px}
 .facts b{display:block;margin-top:12px}.facts b:first-child{margin-top:0}
 .facts ul{margin:4px 0 0;padding-left:18px}
+h2.dayh{font-size:20px;margin:26px 0 8px;letter-spacing:-.01em}
+.msg.soon{border-top:1px solid var(--line)}
+.msg.soon>summary{padding:12px 0}
+.msg.soon>summary b{font-size:17px}
+.fold>summary{font-weight:600;font-size:18px;min-height:32px}
+.fold[open]>summary{margin-bottom:12px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
 /* Apps */
 .apps{border-top:2px solid var(--ink)}
 .apps button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) repeat(3,54px) 18px;gap:4px 20px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
@@ -175,10 +182,11 @@ summary{cursor:pointer}
 <div id="app" class="shell hide">
   <nav id="nav" aria-label="Main">
     <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="3" fill="#111110"/><path d="M4 10h3v6H4zM8 10h3v6H8zM12 10h3v6h-3z" fill="#ffe600"/><path d="M16 10h3v6h-3zM20 10h3v6h-3z" fill="#77776f"/></svg>Client Engine</div>
-    <button data-view="five" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3v5H4zM10.5 12h3v5h-3zM17 12h3v5h-3zM4 7h16"/></svg><span class="t">Daily five</span></button>
+    <button data-view="five" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3v5H4zM10.5 12h3v5h-3zM17 12h3v5h-3zM4 7h16"/></svg><span class="t">Emails</span></button>
+    <button data-view="conversations" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="t">Reddit &amp; X</span> <span class="count hide" id="nConv"></span></button>
     <span id="autoNav" style="display:contents">
     <div class="g">Find</div>
-    <button data-view="find" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20"/></svg><span class="t">Find people</span></button><button data-view="conversations" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="t">Conversations</span> <span class="count hide" id="nConv"></span></button><button data-view="prospects" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.5 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500"/></svg><span class="t">Prospects</span></button>
+    <button data-view="find" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20"/></svg><span class="t">Find people</span></button><button data-view="prospects" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.5 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500"/></svg><span class="t">Prospects</span></button>
     <div class="g">Write and send</div>
     <button data-view="today" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg><span class="t">Autopilot</span></button><button data-view="queue" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span class="t">Queue</span> <span class="count hide" id="nQueue"></span></button><button data-view="send" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.500-6.500z"/></svg><span class="t">Send</span></button><button data-view="replies" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10c3.500 0 6 2 6 6"/></svg><span class="t">Replies</span> <span class="count hide" id="nReplies"></span></button><button data-view="results" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="t">Results</span></button>
     </span>
@@ -188,7 +196,7 @@ summary{cursor:pointer}
   </nav>
   <main>
     <header class="top">
-      <h1 id="title">Daily five</h1>
+      <h1 id="title">Emails</h1>
       <label class="pick" id="productPick" style="margin:0"><span>App</span><select id="productSel" aria-label="App"></select></label>
     </header>
     <div id="view"></div>
@@ -206,7 +214,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = { get(k, d) { try { const v = localStorage.getItem('ce.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
                 set(k, v) { try { localStorage.setItem('ce.' + k, JSON.stringify(v)); } catch {} } };
 let KEY = store.get('key', '');
-const S = { view: store.get('view', 'five'), product: store.get('product', 'pdfmacro'), setup: null, products: [], senders: [], tokens: {}, sending: {}, busy: false };
+const S = { view: store.get('view', 'five'), product: store.get('product', 'dispatch911'), setup: null, products: [], senders: [], tokens: {}, sending: {}, busy: false };
 
 function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hide'), ms); }
 
@@ -242,7 +250,7 @@ async function boot() {
 function showNav() {
   const on = !!S.setup?.automation?.on;
   $('#autoNav').classList.toggle('hide', !on); $('#nav').classList.toggle('auto', on);
-  if (!on && !['five', 'products', 'settings'].includes(S.view)) S.view = 'five';
+  if (!on && !['five', 'conversations', 'products', 'settings'].includes(S.view)) S.view = 'five';
 }
 const byName = () => [...S.products].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 function setProduct(id) { S.product = id; store.set('product', id); renderProductSeg(); }
@@ -255,7 +263,7 @@ function renderProductSeg() {
 $('#navMore').onclick = () => { const o = $('#nav').classList.toggle('open'); $('#navMore').setAttribute('aria-expanded', o); };
 $('#nav').querySelectorAll('button[data-view]').forEach(b => b.onclick = () => { S.app = ''; $('#nav').classList.remove('open'); $('#navMore').setAttribute('aria-expanded', false); go(b.dataset.view); scrollTo(0, 0); });
 
-const TITLES = { five: 'Daily five', today: 'Autopilot', find: 'Find people', prospects: 'Prospects', queue: 'Queue', send: 'Send', replies: 'Replies', conversations: 'Conversations', results: 'Results', products: 'Apps', settings: 'Settings' };
+const TITLES = { five: 'Emails', today: 'Autopilot', find: 'Find people', prospects: 'Prospects', queue: 'Queue', send: 'Send', replies: 'Replies', conversations: 'Reddit and X', results: 'Results', products: 'Apps', settings: 'Settings' };
 async function go(view) {
   S.view = view; store.set('view', view);
   $('#nav').querySelectorAll('button[data-view]').forEach(b => { b.classList.toggle('on', b.dataset.view === view); if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -272,7 +280,11 @@ async function go(view) {
 }
 
 async function refreshBadges() {
-  if (!S.products.length || !S.setup?.automation?.on) return;
+  if (!S.products.length) return;
+  if (!S.setup?.automation?.on) {
+    try { const n = (await api('radar.queue', { productId: S.product })).rows.length; $('#nConv').textContent = n; $('#nConv').classList.toggle('hide', !n); } catch {}
+    return;
+  }
   try {
     const [q, r, c] = await Promise.all([api('queue.list', { productId: S.product }), api('replies.list', { productId: S.product }), api('radar.queue', { productId: S.product })]);
     const nq = q.messages.length, nr = r.replies.length, nc = c.rows.length;
@@ -327,11 +339,16 @@ VIEWS.five = async () => {
       : c === 'phone' ? `<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://wa.me/${r.contact.replace(/\D/g, '')}?text=${encodeURIComponent(r.body)}">Open WhatsApp</a>`
       : `<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(r.contact)}" data-copyfirst>Copy and open page</a>`; };
   const done = Math.min(d.sentToday, d.perDay);
+  // Everyone still waiting, by day, so nothing looks lost on a weekend or before the start date.
+  const now5 = new Set(d.today.map(r => r.id)), later = d.upcoming.filter(r => !now5.has(r.id)).sort((a, b) => (a.send_from || '').localeCompare(b.send_from || ''));
+  const dayName = x => new Date(x + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const days = new Map(); for (const r of later) { const k = r.send_from ? dayName(r.send_from) : 'Any weekday'; days.set(k, [...(days.get(k) || []), r]); }
+  const quiet = !d.today.length && done < d.perDay && d.waiting > 0;
   $('#view').innerHTML = `
-    <div class="day"><div class="n" aria-hidden="true">${done}</div>
-      <div><h2>${d.weekend ? "It's the weekend. Nothing to send." : done >= d.perDay ? 'Done for today' : d.today.length ? `${done} of ${d.perDay} sent today` : 'Nobody to write to today'}</h2>
-      <p>${d.weekend ? 'The next five are here on Monday.' : done >= d.perDay ? 'Stop here and come back tomorrow.' : d.today.length ? 'Open each one, read it, send it yourself, then press Sent.' : d.later ? `The next ones start on ${esc(d.later)}.` : 'Add people below and five will be here each weekday.'} ${d.waiting ? `${d.waiting} waiting.` : ''}</p></div>
-      <div class="five" aria-hidden="true">${Array.from({ length: d.perDay }, (_, i) => `<i class="${i < done ? 'd' : ''}"></i>`).join('')}</div></div>
+    <div class="day"><div class="n" aria-hidden="true">${quiet ? d.waiting : done}</div>
+      <div><h2>${quiet ? 'emails written and waiting' : d.weekend ? "It's the weekend. Nothing to send." : done >= d.perDay ? 'Done for today' : d.today.length ? `${done} of ${d.perDay} sent today` : 'Nobody to write to today'}</h2>
+      <p>${quiet ? `Nothing to send today. The next ones are for ${d.later ? dayName(d.later) : 'Monday'}. You can read and change them all below.` : d.weekend ? 'Come back on Monday.' : done >= d.perDay ? 'Stop here and come back tomorrow.' : d.today.length ? 'Open each one, read it, send it yourself, then press Sent.' : d.later ? `The next ones start on ${esc(d.later)}.` : 'Add people below and five will be here each weekday.'} ${d.waiting && !quiet ? `${d.waiting} waiting.` : ''}</p></div>
+      <div class="five ${quiet ? 'hide' : ''}" aria-hidden="true">${Array.from({ length: d.perDay }, (_, i) => `<i class="${i < done ? 'd' : ''}"></i>`).join('')}</div></div>
     ${!d.footer ? `<div class="note warn"><b>Add your name and postal address once.</b> US law asks for it on business emails, with a way to say no. It goes under every email.
       <textarea id="fFoot" style="margin-top:10px;min-height:100px" aria-label="Name and postal address" placeholder="Your name, business&#10;Postal address&#10;Reply &quot;no&quot; and I won't write again."></textarea><button class="btn small" id="fFootSave" style="margin-top:10px">Save</button></div>` : ''}
     ${d.today.map((r, i) => `<details class="msg" data-id="${r.id}" ${i ? '' : 'open'}>
@@ -341,13 +358,20 @@ VIEWS.five = async () => {
       <textarea class="mail" data-e="body" aria-label="Message">${esc(r.body)}</textarea>
       <div class="row" style="margin-top:12px">${openBtn(r)}<button class="btn" data-m="sent">Sent</button><span style="flex:1"></span><button class="btn small" data-copy>Copy</button><button class="btn small" data-m="skip">Skip</button></div></div></details>`).join('')}
     ${d.today.length ? '<div style="height:26px"></div>' : ''}
+    ${[...days].map(([k, rows]) => `<h2 class="dayh">${esc(k)} <span class="muted">${rows.length}</span></h2>${rows.map(r => `<details class="msg soon" data-id="${r.id}">
+      <summary><b>${esc(r.name)}</b><span class="pill">${esc(r.offer)}</span></summary>
+      <div class="in"><p class="small muted" style="margin:0 0 10px;overflow-wrap:anywhere">To ${esc(r.contact)}</p>
+      ${channel(r.contact) === 'email' ? `<input data-e="subject" aria-label="Subject" value="${esc(r.subject)}" style="margin-bottom:10px">` : ''}
+      <textarea class="mail" data-e="body" aria-label="Message">${esc(r.body)}</textarea>
+      <div class="row" style="margin-top:12px"><span class="small muted" style="flex:1">Changes save by themselves.</span><button class="btn small" data-m="skip">Remove</button></div></div></details>`).join('')}`).join('')}
+    ${later.length ? '<div style="height:26px"></div>' : ''}
     ${d.followUp.length ? `<div class="card"><h2>One reminder each</h2><p class="sub">Sent a week ago, no reply yet. Reply once in the same email, then leave them alone.</p>
       ${d.followUp.map(r => `<div class="row" data-id="${r.id}" style="padding:12px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:150px"><b>${esc(r.name)}</b><br><span class="small muted">${esc(r.contact)}</span></span><button class="btn small" data-remind="${esc(r.name)}">Copy reminder</button><button class="btn small" data-m="followed">Sent</button></div>`).join('')}</div>` : ''}
     ${d.open.length ? `<div class="card"><h2>Waiting for answers</h2><p class="sub">Press what happened when someone writes back.</p>
       ${d.open.map(r => `<div data-id="${r.id}" style="padding:10px 0;border-top:1px solid var(--line)"><b>${esc(r.name)}</b> <span class="small muted">${esc(r.offer)}, sent ${fmtDate(r.sent_at)}</span> ${r.status === 'replied' ? '<span class="pill good">Replied</span>' : ''}
         <div class="row" style="margin-top:6px;gap:6px">${r.status === 'sent' ? '<button class="btn small" data-m="replied">Replied</button>' : ''}<button class="btn small" data-m="yes">Yes</button><button class="btn small" data-m="no">No</button><button class="btn small danger" data-m="stop">Don't contact again</button>${r.status === 'sent' ? '<button class="btn small" data-m="unsent">Not sent</button>' : ''}</div></div>`).join('')}</div>` : ''}
     ${d.all.length ? `<div class="card"><h2>Friday count</h2>${count('This week', d.week)}${count('Since the start', d.all)}</div>` : ''}
-    <div class="card"><h2>Add people</h2>
+    <details class="card fold"><summary>Add someone yourself</summary>
       <p class="sub">Pick the app, and what you may say about it appears beside the message.</p>
       <div class="compose"><div>
       <label for="aOffer" style="margin-top:0">What it's for</label><select id="aOffer">${byName().map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">Something else</option></select>
@@ -359,20 +383,20 @@ VIEWS.five = async () => {
       <div class="row" style="margin-top:14px"><button class="btn primary" id="aAdd">Add to the list</button></div>
       </div><div class="facts" id="aFacts"></div></div>
       <details style="margin-top:14px" ${open === 'csv' ? 'open' : ''}><summary>Add a whole list</summary>
-        <p class="small muted">A CSV file with the columns offer, name, contact, subject, message, send_from. Write the app's name in the offer column.</p><input type="file" id="aFile" accept=".csv,text/csv,text/plain"></details>
-      <div id="aLog"></div></div>
-    ${d.footer ? `<div class="card"><h2>Under every email</h2><textarea id="fFoot" style="min-height:100px">${esc(d.footer)}</textarea><button class="btn small" id="fFootSave" style="margin-top:8px">Save</button></div>` : ''}`;
+        <p class="small muted">A CSV file with the columns offer, name, contact, subject, message, send_from. Write the app's name in the offer column.</p><input type="file" id="aFile" accept=".csv,text/csv,text/plain"></details></details>
+      <div id="aLog"></div>
+    ${d.footer ? `<details class="card fold"><summary>Name and address under every email</summary><textarea id="fFoot" style="min-height:100px">${esc(d.footer)}</textarea><button class="btn small" id="fFootSave" style="margin-top:8px">Save</button></details>` : ''}`;
   const facts = () => {
     const p = S.products.find(x => x.id === $('#aOffer').value), li = t => `<ul>${String(t || '').split('\n').filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     $('#aOther').classList.toggle('hide', !!p); $('#aFacts').classList.toggle('hide', !p);
     if (p) { store.set('offer', p.id); $('#aFacts').innerHTML = `<b>Who to write to</b>${esc(p.buyer)}<b>What to offer</b>${esc(p.offer)}<b>Price</b>${esc(p.price)}<b>What you can say</b>${li(p.proof)}<b>Never say</b>${li(p.never_say)}`; }
   };
   $('#aOffer').value = store.get('offer', 'dispatch911'); if (!$('#aOffer').value) $('#aOffer').selectedIndex = 0; $('#aOffer').onchange = facts; facts();
-  const all = [...d.today, ...d.followUp, ...d.open], rowOf = el => all.find(r => r.id === el.closest('[data-id]').dataset.id);
+  const all = [...d.today, ...later, ...d.followUp, ...d.open], rowOf = el => all.find(r => r.id === el.closest('[data-id]').dataset.id);
   const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Copied.'); } catch { toast('Could not copy. Select the text and copy it.'); } };
   $('#view').querySelectorAll('[data-e]').forEach(el => el.oninput = () => {
     const r = rowOf(el), box = el.closest('[data-id]'); r[el.dataset.e] = el.value; r.dirty = true;
-    const a = box.querySelector('a.btn.primary'); const tmp = document.createElement('div'); tmp.innerHTML = openBtn(r); a.href = tmp.firstElementChild.href;
+    const a = box.querySelector('a.btn.primary'); const tmp = document.createElement('div'); tmp.innerHTML = openBtn(r); if (a) a.href = tmp.firstElementChild.href;
   });
   const keep = async r => { if (r.dirty) { await api('five.edit', { id: r.id, subject: r.subject ?? undefined, body: r.body }); r.dirty = false; } };
   $('#view').querySelectorAll('[data-e]').forEach(el => el.onchange = () => keep(rowOf(el)).catch(e => toast(e.message)));
@@ -985,11 +1009,14 @@ VIEWS.conversations = async () => {
   const on = Object.entries(rd.sources || {}).filter(([, v]) => v).map(([k]) => PLATFORM[k]);
   const caps = Object.entries(q.sentToday).filter(([, n]) => n > 0);
   $('#view').innerHTML = `
-    ${!st.xai ? `<div class="note warn">Add <code>XAI_API_KEY</code> in Cloudflare to start looking for conversations.</div>` : ''}
-    ${!rd.on ? `<div class="note">Conversations are off for ${esc(p.name)}. Turn them on under <a href="#" data-go="products">Apps</a>.</div>` : ''}
-    <div class="card">
+    ${!st.xai ? `<div class="note"><b>Automatic search is not connected yet.</b> It needs a Grok key. Until then, look yourself with the links below.</div>` : ''}
+    ${st.xai && !rd.on ? `<div class="note">This search is off for ${esc(p.name)}. Turn it on under <a href="#" data-go="products">Apps</a>.</div>` : ''}
+    ${(rd.subreddits || []).length || (rd.keywords || []).length ? `<div class="card"><h2>Look yourself, free</h2><p class="sub">Newest posts first. Answer the question properly, and don't post links.</p>
+      ${(rd.subreddits || []).length ? `<h3>Reddit</h3><div class="links">${rd.subreddits.map(x => `<a class="btn small" target="_blank" rel="noopener noreferrer" href="https://www.reddit.com/r/${encodeURIComponent(x)}/new/">r/${esc(x)}</a>`).join('')}</div>` : ''}
+      ${(rd.keywords || []).length ? `<h3>X</h3><div class="links">${rd.keywords.slice(0, 6).map(k => `<a class="btn small" target="_blank" rel="noopener noreferrer" href="https://x.com/search?q=${encodeURIComponent(k)}&f=live">${esc(k)}</a>`).join('')}</div>` : ''}</div>` : ''}
+    <div class="${st.xai ? '' : 'hide'}"><div class="card">
       <div class="row"><div class="grow-text" style="flex:1"><h2>People asking for help</h2>
-        <p class="sub" style="margin:0">${rd.on ? `Looking on ${on.join(', ') || 'no sites yet'} every ${st.settings.scanEveryHours} hours. ` : ''}Each one comes with a reply drafted from your product file. You post it yourself, so your accounts stay safe.</p></div>
+        <p class="sub" style="margin:0">${rd.on ? `Looking on ${on.join(', ') || 'no sites yet'}${S.setup?.automation?.on ? ` every ${st.settings.scanEveryHours} hours` : ' when you press Look now'}. ` : ''}Each one comes with a reply drafted from your product file. You post it yourself, so your accounts stay safe.</p></div>
         <button class="btn primary" id="cScan" ${st.scan.running || !st.xai ? 'disabled' : ''}>${st.scan.running ? 'Looking…' : 'Look now'}</button></div>
       ${rd.lastScanAt ? `<p class="small muted" style="margin:8px 0 0">Last looked ${ago(rd.lastScanAt)}: ${esc(rd.lastScanSummary || '')}</p>` : ''}
       <div id="cLog" class="log ${st.scan.running || st.scan.error ? '' : 'hide'}" style="margin-top:10px">${esc((st.scan.log || []).join('\n'))}${st.scan.error ? '\nError: ' + esc(st.scan.error) : ''}</div>
@@ -998,7 +1025,7 @@ VIEWS.conversations = async () => {
       <div class="seg">${[['new', 'To reply'], ['sent', 'Replied'], ['skipped', 'Skipped']].map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l} (${q.counts[k] || 0})</button>`).join('')}</div>
       <span style="flex:1"></span>${caps.map(([k, n]) => `<span class="pill ${n >= q.dailyCap ? 'warn' : ''}">${PLATFORM[k]} ${n}/${q.dailyCap} today</span>`).join(' ')}
     </div>
-    <div id="cList">${q.rows.length ? q.rows.map(r => convCard(r, tab, (q.sentToday[r.platform] || 0) >= q.dailyCap)).join('') : `<div class="card empty">${tab === 'new' ? 'Nobody waiting. New conversations appear after each look.' : 'Nothing here yet.'}</div>`}</div>`;
+    <div id="cList">${q.rows.length ? q.rows.map(r => convCard(r, tab, (q.sentToday[r.platform] || 0) >= q.dailyCap)).join('') : `<div class="card empty">${tab === 'new' ? 'Nobody waiting. New conversations appear after each look.' : 'Nothing here yet.'}</div>`}</div></div>`;
   wireGo();
   $('#view').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { store.set('ctab', b.dataset.t); go('conversations'); });
   $('#cScan').onclick = () => startLook(p);
@@ -1146,7 +1173,7 @@ function clickCard(st) {
 async function appList() {
   const all = Object.fromEntries((await api('five.list')).all.map(o => [o.offer, o]));
   const k = (n, l) => `<span class="k"><b>${n || 0}</b>${l}</span>`;
-  $('#view').innerHTML = `<p class="sub">${S.products.length} apps. The numbers count messages from the Daily five. Open an app to change its price or what may be said about it.</p>
+  $('#view').innerHTML = `<p class="sub">${S.products.length} apps. The numbers count the emails you marked sent. Open an app to change its price or what may be said about it.</p>
     <div class="apps">${byName().map(p => { const o = all[p.name] || {}; return `<button type="button" data-app="${esc(p.id)}"><span class="nm">${esc(p.name)}${p.paused ? ' <span class="pill warn">Paused</span>' : ''}</span>
       <span class="by"><em>${esc(p.price)}</em>${esc(p.buyer)}</span>${k(o.sent, 'sent')}${k(o.replied, 'replied')}${k(o.yes, 'yes')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>`; }).join('')}</div>`;
   $('#view').querySelectorAll('[data-app]').forEach(b => b.onclick = () => { S.app = b.dataset.app; setProduct(S.app); go('products'); scrollTo(0, 0); });

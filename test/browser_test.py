@@ -58,7 +58,7 @@ try:
 
         # Gate
         pg.fill('#keyIn', 'wrong'); pg.click('#keyBtn'); expect(pg.locator('#keyErr')).to_contain_text('Wrong app key')
-        pg.fill('#keyIn', 'test-key'); pg.click('#keyBtn'); expect(pg.locator('#title')).to_have_text('Daily five'); pg.click('button[data-view=today]'); expect(pg.locator('#title')).to_have_text('Autopilot')
+        pg.fill('#keyIn', 'test-key'); pg.click('#keyBtn'); expect(pg.locator('#title')).to_have_text('Emails'); pg.click('button[data-view=today]'); expect(pg.locator('#title')).to_have_text('Autopilot')
         pg.select_option('#productSel', 'ringsparrow')
         expect(pg.locator('.note.warn')).to_contain_text('postal address')
         pg.screenshot(path=f'{OUT}/01-today-empty.png', full_page=True)
