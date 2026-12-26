@@ -12,11 +12,11 @@
 :root{color-scheme:light;
   --bg:#fff;--panel:#fff;--ink:#111110;--muted:#5d5d59;--line:#dcdcd7;--soft:#efefec;--field:#fff;--edge:#8f8f89;
   --brand:#111110;--brand-ink:#fff;--mark:#ffe600;--mark-ink:#111110;--accent:#111110;
-  --good:#1c6b3c;--good-bg:#e4f3e9;--warn:#7a4b00;--warn-bg:#fdf0d5;--bad:#a8261c;--bad-bg:#fbe7e4;
+  --good:#1c6b3c;--good-bg:#e4f3e9;--warn:#7a4b00;--warn-bg:#fdf0d5;--bad:#a8261c;--bad-bg:#fbe7e4;--info:#1d4f91;--info-bg:#e3edfa;
   --radius:4px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161615;--panel:#161615;--ink:#f3f3ef;--muted:#a9a9a3;--line:#363633;--soft:#252523;--field:#1e1e1c;--edge:#74746e;--brand:#f3f3ef;--brand-ink:#161615;--accent:#f3f3ef;--good:#8fd6a8;--good-bg:#1c3325;--warn:#f1c676;--warn-bg:#352a14;--bad:#f59a8f;--bad-bg:#3b1f1b}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#161615;--panel:#161615;--ink:#f3f3ef;--muted:#a9a9a3;--line:#363633;--soft:#252523;--field:#1e1e1c;--edge:#74746e;--brand:#f3f3ef;--brand-ink:#161615;--accent:#f3f3ef;--good:#8fd6a8;--good-bg:#1c3325;--warn:#f1c676;--warn-bg:#352a14;--bad:#f59a8f;--bad-bg:#3b1f1b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161615;--panel:#161615;--ink:#f3f3ef;--muted:#a9a9a3;--line:#363633;--soft:#252523;--field:#1e1e1c;--edge:#74746e;--brand:#f3f3ef;--brand-ink:#161615;--accent:#f3f3ef;--good:#8fd6a8;--good-bg:#1c3325;--warn:#f1c676;--warn-bg:#352a14;--bad:#f59a8f;--bad-bg:#3b1f1b;--info:#9cc4f5;--info-bg:#1b2a3d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161615;--panel:#161615;--ink:#f3f3ef;--muted:#a9a9a3;--line:#363633;--soft:#252523;--field:#1e1e1c;--edge:#74746e;--brand:#f3f3ef;--brand-ink:#161615;--accent:#f3f3ef;--good:#8fd6a8;--good-bg:#1c3325;--warn:#f1c676;--warn-bg:#352a14;--bad:#f59a8f;--bad-bg:#3b1f1b;--info:#9cc4f5;--info-bg:#1b2a3d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 a{color:var(--accent);text-underline-offset:3px}
@@ -123,6 +123,32 @@ h2.dayh{font-size:20px;margin:26px 0 8px;letter-spacing:-.01em}
 .fold>summary{font-weight:600;font-size:18px;min-height:32px}
 .fold[open]>summary{margin-bottom:12px}
 .links{display:flex;flex-wrap:wrap;gap:8px}
+.pill.info{background:var(--info-bg);color:var(--info)}
+.pill.mark{background:var(--mark);color:var(--mark-ink)}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tiles button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 9px;display:block}
+.tiles button b{display:block;font-size:32px;line-height:1.05;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tiles button span{font-size:14px;color:var(--muted);display:block;line-height:1.25;margin-top:2px}
+.tiles button:hover{background:var(--soft)}
+.tiles button.hot{background:var(--mark);border-color:var(--mark);color:var(--mark-ink)}
+.tiles button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.tiles button.on span,.tiles button.hot span{color:inherit}
+.tiles button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.nowbar{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;background:var(--soft);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px}
+.nowbar .five{flex:0 0 150px}.nowbar .five i{height:14px}
+.tools{margin-bottom:8px}.tools select{width:auto;min-width:190px}.tools input{flex:1 1 200px;max-width:320px}
+.trk{border-top:2px solid var(--ink);--cols:minmax(0,2.3fr) minmax(0,1.15fr) 122px 74px 74px 108px 74px}
+.trk .h{display:grid;grid-template-columns:var(--cols);gap:0 14px;font-size:14px;color:var(--muted);padding:8px 0;border-bottom:1px solid var(--line)}
+.trk button.r{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:var(--cols);gap:0 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.trk button.r:hover{background:var(--soft);box-shadow:-12px 0 0 var(--soft),12px 0 0 var(--soft)}
+.trk button.r:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.trk .w b{display:block;font-weight:600;overflow-wrap:anywhere}.trk .w .muted{display:block;font-size:14px;overflow-wrap:anywhere}
+.trk .d{font-size:15px;font-variant-numeric:tabular-nums}.trk .sum{display:none}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:6}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100vw);background:var(--bg);z-index:7;overflow-y:auto;padding:22px 24px 48px;box-shadow:-14px 0 44px rgba(0,0,0,.2)}
+.drawer h2{margin:0 0 2px;font-size:22px;line-height:1.2}.drawer h3{font-size:16px;margin:22px 0 4px}
+.dhead{display:flex;gap:12px;align-items:flex-start}.dhead>div{flex:1}
+.hist{list-style:none;margin:0;padding:0}.hist li{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.hist time{flex:0 0 128px;color:var(--muted)}
 /* Apps */
 .apps{border-top:2px solid var(--ink)}
 .apps button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) repeat(3,54px) 18px;gap:4px 20px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
@@ -161,6 +187,12 @@ h2.dayh{font-size:20px;margin:26px 0 8px;letter-spacing:-.01em}
   .apps .nm{grid-column:1/4}.apps svg{grid-row:1;grid-column:4}
   .apps .by{grid-column:1/-1}
   .apps .k{text-align:left}.apps .k b{font-size:20px;display:inline;margin-right:5px}
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tiles button{padding:8px 8px 7px}.tiles button b{font-size:24px}.tiles button span{font-size:13px}
+  .trk .h,.trk .c.a,.trk .c.d{display:none}
+  .trk button.r{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0}
+  .trk .sum{display:block;grid-column:1/-1;font-size:14px}
+  .tools select,.tools input{flex:1 1 100%;max-width:none;width:100%}
+  .drawer{padding:16px 16px 40px}
   table{display:block;overflow-x:auto}
   #sTbl input[data-f=email]{min-width:210px}#sTbl select{min-width:140px}
   .pill{white-space:normal}
@@ -328,49 +360,46 @@ VIEWS.setup = async () => {
   $('#recheck').onclick = async () => { $('#recheck').disabled = true; await boot(); };
 };
 
-// ---------------------------------------------------------------- Daily five
+// ---------------------------------------------------------------- Emails: every person tracked from written to answered
+const dShort = x => !x ? '' : new Date(typeof x === 'string' && x.length === 10 ? x + 'T12:00:00' : x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const dLong = x => new Date(x + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 VIEWS.five = async () => {
-  const d = await api('five.list'), open = store.get('fopen', '');
+  const d = await api('five.list'), rows = d.rows || [], WEEK = 7 * 86_400_000;
+  const todayIds = new Set(d.today.map(r => r.id)), done = Math.min(d.sentToday, d.perDay);
+  const due = r => r.status === 'sent' && !r.followed_up_at && Date.parse(r.sent_at) <= Date.now() - WEEK;
+  const FILT = { all: r => r.status !== 'skipped', today: r => todayIds.has(r.id), ready: r => r.status === 'ready', sent: r => r.status === 'sent', due,
+    replied: r => r.status === 'replied', yes: r => r.status === 'yes', no: r => r.status === 'no' || r.status === 'skipped' };
+  const TILES = [['all', 'Everyone'], ['today', 'Send today'], ['ready', 'Waiting'], ['sent', 'Sent'], ['due', 'Reminder due'], ['replied', 'Replied'], ['yes', 'Yes'], ['no', 'No']];
+  const apps = [...new Set(rows.map(r => r.offer))].sort();
+  let tab = store.get('ftab', 'all'), app = store.get('fapp', ''), q = '';
+  if (!FILT[tab]) tab = 'all'; if (!apps.includes(app)) app = '';
   const signed = r => r.body + (channel(r.contact) === 'email' && d.footer ? '\n\n--\n' + d.footer : '');
-  const count = (label, rows) => rows.length ? `<h3>${label}</h3><table><tr><th>App or offer</th><th class="num">Sent</th><th class="num">Replied</th><th class="num">Yes</th></tr>
-    ${rows.map(o => `<tr><td>${esc(o.offer)}${o.change ? ' <span class="pill bad">30 sent, no reply: change the message</span>' : ''}</td><td class="num">${o.sent}</td><td class="num">${o.replied}</td><td class="num">${o.yes}</td></tr>`).join('')}</table>` : '';
   const openBtn = r => { const t = encodeURIComponent(signed(r).replace(/\n/g, '\r\n')), c = channel(r.contact);
-    return c === 'email' ? `<a class="btn primary" href="mailto:${encodeURIComponent(r.contact)}?subject=${encodeURIComponent(r.subject || '')}&body=${t}">Open in email</a>`
-      : c === 'phone' ? `<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://wa.me/${r.contact.replace(/\D/g, '')}?text=${encodeURIComponent(r.body)}">Open WhatsApp</a>`
-      : `<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(r.contact)}" data-copyfirst>Copy and open page</a>`; };
-  const done = Math.min(d.sentToday, d.perDay);
-  // Everyone still waiting, by day, so nothing looks lost on a weekend or before the start date.
-  const now5 = new Set(d.today.map(r => r.id)), later = d.upcoming.filter(r => !now5.has(r.id)).sort((a, b) => (a.send_from || '').localeCompare(b.send_from || ''));
-  const dayName = x => new Date(x + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  const days = new Map(); for (const r of later) { const k = r.send_from ? dayName(r.send_from) : 'Any weekday'; days.set(k, [...(days.get(k) || []), r]); }
-  const quiet = !d.today.length && done < d.perDay && d.waiting > 0;
+    return c === 'email' ? `<a class="btn primary" id="dOpen" href="mailto:${encodeURIComponent(r.contact)}?subject=${encodeURIComponent(r.subject || '')}&body=${t}">Open in email</a>`
+      : c === 'phone' ? `<a class="btn primary" id="dOpen" target="_blank" rel="noopener noreferrer" href="https://wa.me/${r.contact.replace(/\D/g, '')}?text=${encodeURIComponent(r.body)}">Open WhatsApp</a>`
+      : `<a class="btn primary" id="dOpen" target="_blank" rel="noopener noreferrer" href="${esc(r.contact)}">Open page</a>`; };
+  const stOf = r => due(r) ? ['Reminder due', 'warn'] : ({ ready: todayIds.has(r.id) ? ['Send today', 'mark'] : ['Waiting', ''], sent: ['Sent', 'info'], replied: ['Replied', 'warn'], yes: ['Yes', 'good'], no: ['No', 'bad'], skipped: ['Removed', ''] })[r.status] || [r.status, ''];
+  const rank = r => todayIds.has(r.id) ? 0 : due(r) ? 1 : ({ replied: 2, ready: 3, sent: 4, yes: 5, no: 6, skipped: 7 })[r.status] ?? 8;
+  const when = r => r.status === 'ready' ? (r.send_from || '9999') : String(8e15 - Date.parse(r.sent_at || r.created_at));
+  const remind = r => r.followed_up_at ? 'Sent ' + dShort(r.followed_up_at) : r.status === 'sent' ? 'Due ' + dShort(Date.parse(r.sent_at) + WEEK) : '';
+  const line = r => { const [l, c] = stOf(r), rem = remind(r);
+    const sum = !r.sent_at ? (r.send_from ? 'Send on ' + dShort(r.send_from) : 'Any weekday') : 'Sent ' + dShort(r.sent_at) + (r.replied_at ? ', answered ' + dShort(r.replied_at) : rem ? ', reminder ' + rem.toLowerCase() : '');
+    return `<button class="r" data-id="${r.id}"><span class="w"><b>${esc(r.name)}</b><span class="muted">${esc(r.contact)}</span></span><span class="c a"><span class="pill">${esc(r.offer)}</span></span><span class="c"><span class="pill ${c}">${l}</span></span>
+      <span class="c d">${r.send_from ? dShort(r.send_from) : 'Any day'}</span><span class="c d">${dShort(r.sent_at) || '–'}</span><span class="c d">${rem || '–'}</span><span class="c d">${dShort(r.replied_at) || '–'}</span><span class="sum muted">${esc(sum)}</span></button>`; };
+  const nextN = rows.filter(r => r.status === 'ready' && r.send_from === d.later).length;
+  const now = d.today.length ? `<b>${done} of ${d.perDay} sent today.</b> ${d.today.length} left to send.`
+    : done >= d.perDay ? '<b>Done for today.</b> Come back tomorrow.'
+    : d.later ? `<b>Nothing to send today.</b> Next: ${dLong(d.later)}, ${nextN} email${nextN === 1 ? '' : 's'}.`
+    : d.waiting ? '<b>Nothing to send today.</b>' : '<b>Nobody in the list yet.</b> Add people below.';
   $('#view').innerHTML = `
-    <div class="day"><div class="n" aria-hidden="true">${quiet ? d.waiting : done}</div>
-      <div><h2>${quiet ? 'emails written and waiting' : d.weekend ? "It's the weekend. Nothing to send." : done >= d.perDay ? 'Done for today' : d.today.length ? `${done} of ${d.perDay} sent today` : 'Nobody to write to today'}</h2>
-      <p>${quiet ? `Nothing to send today. The next ones are for ${d.later ? dayName(d.later) : 'Monday'}. You can read and change them all below.` : d.weekend ? 'Come back on Monday.' : done >= d.perDay ? 'Stop here and come back tomorrow.' : d.today.length ? 'Open each one, read it, send it yourself, then press Sent.' : d.later ? `The next ones start on ${esc(d.later)}.` : 'Add people below and five will be here each weekday.'} ${d.waiting && !quiet ? `${d.waiting} waiting.` : ''}</p></div>
-      <div class="five ${quiet ? 'hide' : ''}" aria-hidden="true">${Array.from({ length: d.perDay }, (_, i) => `<i class="${i < done ? 'd' : ''}"></i>`).join('')}</div></div>
     ${!d.footer ? `<div class="note warn"><b>Add your name and postal address once.</b> US law asks for it on business emails, with a way to say no. It goes under every email.
-      <textarea id="fFoot" style="margin-top:10px;min-height:100px" aria-label="Name and postal address" placeholder="Your name, business&#10;Postal address&#10;Reply &quot;no&quot; and I won't write again."></textarea><button class="btn small" id="fFootSave" style="margin-top:10px">Save</button></div>` : ''}
-    ${d.today.map((r, i) => `<details class="msg" data-id="${r.id}" ${i ? '' : 'open'}>
-      <summary><b>${esc(r.name)}</b><span class="pill">${esc(r.offer)}</span><span class="muted">${esc(r.contact)}</span>${r.subject ? `<span class="muted sj">${esc(r.subject)}</span>` : ''}</summary>
-      <div class="in">
-      ${channel(r.contact) === 'email' ? `<input data-e="subject" aria-label="Subject" value="${esc(r.subject)}" style="margin-bottom:10px">` : ''}
-      <textarea class="mail" data-e="body" aria-label="Message">${esc(r.body)}</textarea>
-      <div class="row" style="margin-top:12px">${openBtn(r)}<button class="btn" data-m="sent">Sent</button><span style="flex:1"></span><button class="btn small" data-copy>Copy</button><button class="btn small" data-m="skip">Skip</button></div></div></details>`).join('')}
-    ${d.today.length ? '<div style="height:26px"></div>' : ''}
-    ${[...days].map(([k, rows]) => `<h2 class="dayh">${esc(k)} <span class="muted">${rows.length}</span></h2>${rows.map(r => `<details class="msg soon" data-id="${r.id}">
-      <summary><b>${esc(r.name)}</b><span class="pill">${esc(r.offer)}</span></summary>
-      <div class="in"><p class="small muted" style="margin:0 0 10px;overflow-wrap:anywhere">To ${esc(r.contact)}</p>
-      ${channel(r.contact) === 'email' ? `<input data-e="subject" aria-label="Subject" value="${esc(r.subject)}" style="margin-bottom:10px">` : ''}
-      <textarea class="mail" data-e="body" aria-label="Message">${esc(r.body)}</textarea>
-      <div class="row" style="margin-top:12px"><span class="small muted" style="flex:1">Changes save by themselves.</span><button class="btn small" data-m="skip">Remove</button></div></div></details>`).join('')}`).join('')}
-    ${later.length ? '<div style="height:26px"></div>' : ''}
-    ${d.followUp.length ? `<div class="card"><h2>One reminder each</h2><p class="sub">Sent a week ago, no reply yet. Reply once in the same email, then leave them alone.</p>
-      ${d.followUp.map(r => `<div class="row" data-id="${r.id}" style="padding:12px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:150px"><b>${esc(r.name)}</b><br><span class="small muted">${esc(r.contact)}</span></span><button class="btn small" data-remind="${esc(r.name)}">Copy reminder</button><button class="btn small" data-m="followed">Sent</button></div>`).join('')}</div>` : ''}
-    ${d.open.length ? `<div class="card"><h2>Waiting for answers</h2><p class="sub">Press what happened when someone writes back.</p>
-      ${d.open.map(r => `<div data-id="${r.id}" style="padding:10px 0;border-top:1px solid var(--line)"><b>${esc(r.name)}</b> <span class="small muted">${esc(r.offer)}, sent ${fmtDate(r.sent_at)}</span> ${r.status === 'replied' ? '<span class="pill good">Replied</span>' : ''}
-        <div class="row" style="margin-top:6px;gap:6px">${r.status === 'sent' ? '<button class="btn small" data-m="replied">Replied</button>' : ''}<button class="btn small" data-m="yes">Yes</button><button class="btn small" data-m="no">No</button><button class="btn small danger" data-m="stop">Don't contact again</button>${r.status === 'sent' ? '<button class="btn small" data-m="unsent">Not sent</button>' : ''}</div></div>`).join('')}</div>` : ''}
-    ${d.all.length ? `<div class="card"><h2>Friday count</h2>${count('This week', d.week)}${count('Since the start', d.all)}</div>` : ''}
+      <textarea id="fFoot" style="margin-top:10px;min-height:100px" aria-label="Name and postal address"></textarea><button class="btn small" id="fFootSave" style="margin-top:10px">Save</button></div>` : ''}
+    <div class="tiles" id="tTiles"></div>
+    <div class="nowbar"><span style="flex:1 1 260px">${now}</span><div class="five" aria-hidden="true">${Array.from({ length: d.perDay }, (_, i) => `<i class="${i < done ? 'd' : ''}"></i>`).join('')}</div>${d.today.length ? '<button class="btn small primary" id="tGoToday">Show today\'s</button>' : ''}</div>
+    <div class="row tools"><select id="tApp" aria-label="App"><option value="">All apps</option>${apps.map(a => `<option ${a === app ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+      <input id="tQ" type="search" placeholder="Search name or email" aria-label="Search"><span style="flex:1"></span><button class="btn small" id="tCsv">Download list</button></div>
+    <div class="trk" id="tList"></div>
+    <div style="height:26px"></div>
     <details class="card fold"><summary>Add someone yourself</summary>
       <p class="sub">Pick the app, and what you may say about it appears beside the message.</p>
       <div class="compose"><div>
@@ -379,42 +408,90 @@ VIEWS.five = async () => {
       <div class="grid2" style="gap:0 16px"><div><label for="aName">Name</label><input id="aName"></div><div><label for="aContact">Email, web link or +phone</label><input id="aContact" autocapitalize="none"></div></div>
       <label for="aSubject">Subject <small>emails only</small></label><input id="aSubject">
       <label for="aBody">Message</label><textarea id="aBody" class="mail"></textarea>
-      <label>Not before <small>optional</small></label><input id="aFrom" type="date">
+      <label for="aFrom">Not before <small>optional</small></label><input id="aFrom" type="date">
       <div class="row" style="margin-top:14px"><button class="btn primary" id="aAdd">Add to the list</button></div>
       </div><div class="facts" id="aFacts"></div></div>
-      <details style="margin-top:14px" ${open === 'csv' ? 'open' : ''}><summary>Add a whole list</summary>
+      <details style="margin-top:14px"><summary>Add a whole list</summary>
         <p class="small muted">A CSV file with the columns offer, name, contact, subject, message, send_from. Write the app's name in the offer column.</p><input type="file" id="aFile" accept=".csv,text/csv,text/plain"></details></details>
-      <div id="aLog"></div>
-    ${d.footer ? `<details class="card fold"><summary>Name and address under every email</summary><textarea id="fFoot" style="min-height:100px">${esc(d.footer)}</textarea><button class="btn small" id="fFootSave" style="margin-top:8px">Save</button></details>` : ''}`;
+    <div id="aLog"></div>
+    ${d.footer ? `<details class="card fold"><summary>Name and address under every email</summary><textarea id="fFoot" style="min-height:100px" aria-label="Name and postal address">${esc(d.footer)}</textarea><button class="btn small" id="fFootSave" style="margin-top:8px">Save</button></details>` : ''}
+    <div class="shade hide" id="shade"></div><aside class="drawer hide" id="drawer" aria-label="Email details"></aside>`;
+
+  const paint = () => {
+    const mine = rows.filter(r => !app || r.offer === app);
+    $('#tTiles').innerHTML = TILES.map(([k, l]) => { const n = mine.filter(FILT[k]).length; return `<button data-t="${k}" class="${k === tab ? 'on' : ''} ${n && (k === 'today' || k === 'due' || k === 'replied') ? 'hot' : ''}" aria-pressed="${k === tab}"><b>${n}</b><span>${l}</span></button>`; }).join('');
+    $('#tTiles').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; store.set('ftab', tab); paint(); });
+    const list = mine.filter(FILT[tab]).filter(r => !q || (r.name + ' ' + r.contact).toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b) || when(a).localeCompare(when(b)));
+    $('#tList').innerHTML = list.length ? `<div class="h"><span>Who</span><span>App</span><span>Status</span><span>Send on</span><span>Sent</span><span>Reminder</span><span>Answer</span></div>` + list.map(line).join('')
+      : `<div class="empty">${rows.length ? 'Nobody here. Pick another box above.' : 'Nobody yet.'}</div>`;
+    $('#tList').querySelectorAll('button.r').forEach(b => b.onclick = () => openDrawer(b.dataset.id));
+  };
+  $('#tApp').onchange = e => { app = e.target.value; store.set('fapp', app); paint(); };
+  $('#tQ').oninput = e => { q = e.target.value.trim().toLowerCase(); paint(); };
+  if ($('#tGoToday')) $('#tGoToday').onclick = () => { tab = 'today'; store.set('ftab', tab); paint(); };
+  $('#tCsv').onclick = () => {
+    const cell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', day = v => v ? String(v).slice(0, 10) : '';
+    const txt = [['app', 'name', 'contact', 'status', 'send_on', 'sent', 'reminder_sent', 'answered', 'closed', 'subject', 'note'], ...rows.map(r => [r.offer, r.name, r.contact, stOf(r)[0], r.send_from, day(r.sent_at), day(r.followed_up_at), day(r.replied_at), day(r.closed_at), r.subject, r.note])].map(x => x.map(cell).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.download = 'client-engine-emails.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  // One person: the message, what happened, and what to do next.
+  const closeDrawer = () => { S.fiveOpen = ''; $('#drawer')?.classList.add('hide'); $('#shade')?.classList.add('hide'); };
+  const mark = async (r, what) => {
+    if (['replied', 'yes', 'no', 'stop', 'followed'].includes(what) && !r.sent_at) await api('five.mark', { id: r.id, what: 'sent' });
+    await api('five.mark', { id: r.id, what });
+    if (what === 'yes') toast('A yes! Answer them today.');
+    S.fiveOpen = what === 'skip' || what === 'stop' ? '' : r.id; await go('five');
+  };
+  const openDrawer = id => {
+    const r = rows.find(x => x.id === id); if (!r) return; S.fiveOpen = id;
+    const [l, c] = stOf(r), isMail = channel(r.contact) === 'email', b = (w, t, cls = '') => `<button class="btn ${cls}" data-m="${w}">${t}</button>`;
+    const next = r.status === 'ready' ? openBtn(r) + b('sent', 'I sent it')
+      : r.status === 'sent' ? (due(r) ? '<button class="btn primary" id="dRemind">Copy reminder</button>' + b('followed', 'Reminder sent') : '') + b('replied', 'They replied') + b('yes', 'Yes') + b('no', 'No')
+      : r.status === 'replied' ? b('yes', 'Yes', 'primary') + b('no', 'No') : b('unsent', 'Put back in the list');
+    const hist = [[r.created_at, 'Added to the list'], [r.sent_at, 'Sent'], [r.followed_up_at, 'Reminder sent'], [r.replied_at, 'They answered'],
+      [r.closed_at, r.status === 'yes' ? 'Marked yes' : r.status === 'no' ? 'Marked no' : r.status === 'skipped' ? 'Removed from the list' : 'Closed']].filter(x => x[0]).sort((x, y) => x[0].localeCompare(y[0]));
+    $('#drawer').innerHTML = `
+      <div class="dhead"><div><h2>${esc(r.name)}</h2><span class="muted" style="overflow-wrap:anywhere">${esc(r.contact)}</span></div><button class="btn small" id="dX">Close</button></div>
+      <p style="margin:8px 0 14px"><span class="pill">${esc(r.offer)}</span> <span class="pill ${c}">${l}</span></p>
+      <div class="row" id="dNext">${next}<button class="btn" id="dCopy">Copy</button></div>
+      ${isMail ? `<label for="dSub">Subject</label><input id="dSub" data-e="subject" value="${esc(r.subject)}">` : ''}
+      <label for="dBody">Message</label><textarea class="mail" id="dBody" data-e="body">${esc(r.body)}</textarea>
+      ${isMail && d.footer ? `<pre class="foot">--\n${esc(d.footer)}</pre>` : ''}
+      <div class="grid2" style="gap:0 16px"><div><label for="dFrom">Send on or after</label><input type="date" id="dFrom" data-e="send_from" value="${esc(r.send_from || '')}"></div>
+        <div><label for="dSt">Status</label><select id="dSt">${[['unsent', 'Waiting', 'ready'], ['sent', 'Sent', 'sent'], ['replied', 'Replied', 'replied'], ['yes', 'Yes', 'yes'], ['no', 'No', 'no'], ['skip', 'Removed', 'skipped'], ['stop', "Don't contact again", '']].map(([w, t, s]) => `<option value="${w}" ${s === r.status ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+      <label for="dNote">Notes</label><textarea id="dNote" data-e="note" placeholder="What they said, what you promised">${esc(r.note || '')}</textarea>
+      <h3>History</h3><ul class="hist">${hist.map(([t, x]) => `<li><time>${fmtTime(t)}</time><span>${x}</span></li>`).join('')}</ul>`;
+    $('#drawer').classList.remove('hide'); $('#shade').classList.remove('hide'); $('#drawer').scrollTop = 0;
+    $('#dX').onclick = closeDrawer; $('#shade').onclick = closeDrawer;
+    $('#dCopy').onclick = async () => toast(await copyText(signed(r)) ? 'Copied.' : 'Could not copy. Select the text and copy it.');
+    if ($('#dRemind')) $('#dRemind').onclick = async () => toast(await copyText('Hi, just checking this reached you. If it is not useful, no problem, and I will not write again.') ? 'Reminder copied. Reply in the same email.' : 'Could not copy.');
+    $('#drawer').querySelectorAll('[data-e]').forEach(el => {
+      el.oninput = () => { r[el.dataset.e] = el.value; const a = $('#dOpen'); if (a && el.dataset.e !== 'note') { const t = document.createElement('div'); t.innerHTML = openBtn(r); a.href = t.firstElementChild.href; } };
+      el.onchange = async () => { try { await api('five.edit', { id: r.id, [el.dataset.e]: el.value }); paint(); toast('Saved.', 1500); } catch (e) { toast(e.message); } };
+    });
+    const act = async (el, what) => { el.disabled = true; try { await mark(r, what); } catch (e) { toast(e.message); el.disabled = false; } };
+    $('#drawer').querySelectorAll('[data-m]').forEach(el => el.onclick = () => act(el, el.dataset.m));
+    $('#dSt').onchange = e => act(e.target, e.target.value);
+  };
+  document.onkeydown = e => { if (e.key === 'Escape' && S.fiveOpen) closeDrawer(); };
+
   const facts = () => {
     const p = S.products.find(x => x.id === $('#aOffer').value), li = t => `<ul>${String(t || '').split('\n').filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     $('#aOther').classList.toggle('hide', !!p); $('#aFacts').classList.toggle('hide', !p);
     if (p) { store.set('offer', p.id); $('#aFacts').innerHTML = `<b>Who to write to</b>${esc(p.buyer)}<b>What to offer</b>${esc(p.offer)}<b>Price</b>${esc(p.price)}<b>What you can say</b>${li(p.proof)}<b>Never say</b>${li(p.never_say)}`; }
   };
   $('#aOffer').value = store.get('offer', 'dispatch911'); if (!$('#aOffer').value) $('#aOffer').selectedIndex = 0; $('#aOffer').onchange = facts; facts();
-  const all = [...d.today, ...later, ...d.followUp, ...d.open], rowOf = el => all.find(r => r.id === el.closest('[data-id]').dataset.id);
-  const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Copied.'); } catch { toast('Could not copy. Select the text and copy it.'); } };
-  $('#view').querySelectorAll('[data-e]').forEach(el => el.oninput = () => {
-    const r = rowOf(el), box = el.closest('[data-id]'); r[el.dataset.e] = el.value; r.dirty = true;
-    const a = box.querySelector('a.btn.primary'); const tmp = document.createElement('div'); tmp.innerHTML = openBtn(r); if (a) a.href = tmp.firstElementChild.href;
-  });
-  const keep = async r => { if (r.dirty) { await api('five.edit', { id: r.id, subject: r.subject ?? undefined, body: r.body }); r.dirty = false; } };
-  $('#view').querySelectorAll('[data-e]').forEach(el => el.onchange = () => keep(rowOf(el)).catch(e => toast(e.message)));
-  $('#view').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(signed(rowOf(b))));
-  $('#view').querySelectorAll('[data-copyfirst]').forEach(a => a.addEventListener('click', () => copy(rowOf(a).body)));
-  $('#view').querySelectorAll('[data-remind]').forEach(b => b.onclick = () => copy('Hi, just checking this reached you. If it is not useful, no problem, and I will not write again.'));
-  $('#view').querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
-    b.disabled = true;
-    try { const r = rowOf(b); await keep(r); await api('five.mark', { id: r.id, what: b.dataset.m }); if (b.dataset.m === 'yes') toast('A yes! Answer them today.'); await go('five'); } catch (e) { toast(e.message); b.disabled = false; }
-  });
   $('#fFootSave').onclick = async () => { try { await api('five.footer', { footer: $('#fFoot').value }); toast('Saved.'); go('five'); } catch (e) { toast(e.message); } };
-  const add = async rows => {
-    const r = await api('five.add', { rows });
+  const add = async list => {
+    const r = await api('five.add', { rows: list });
     const msg = `<div class="note ${r.problems.length ? 'warn' : 'good'}">Added ${r.added}.${r.problems.length ? ' Not added:<br>' + r.problems.map(esc).join('<br>') : ''}</div>`;
     if (r.added) await go('five'); $('#aLog').innerHTML = msg;
   };
   $('#aAdd').onclick = async () => { try { await add([{ offer: S.products.find(p => p.id === $('#aOffer').value)?.name || $('#aOther').value, name: $('#aName').value, contact: $('#aContact').value, subject: $('#aSubject').value, body: $('#aBody').value, send_from: $('#aFrom').value }]); } catch (e) { toast(e.message); } };
   $('#aFile').onchange = async e => { try { await add(parseCSV(await readFile(e.target.files[0])).rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.toLowerCase(), v])))); } catch (x) { toast(x.message); } };
+  paint();
+  if (S.fiveOpen) openDrawer(S.fiveOpen);
 };
 const channel = c => /^https?:/i.test(c) ? 'link' : /^\+/.test(c) ? 'phone' : 'email';
 

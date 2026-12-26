@@ -52,7 +52,7 @@ export const fiveActions = {
       // One gentle reminder a week later, once.
       followUp: isWeekend(day) ? [] : rows.filter(r => r.status === 'sent' && !r.followed_up_at && r.sent_at <= iso(now - 7 * DAY)).slice(0, PER_DAY),
       open: rows.filter(r => ['sent', 'replied'].includes(r.status)).sort((a, b) => (a.sent_at < b.sent_at ? 1 : -1)),
-      upcoming: ready, week: numbers(rows, startOf(mondayOf(day))), all: numbers(rows),
+      upcoming: ready, rows, week: numbers(rows, startOf(mondayOf(day))), all: numbers(rows),
     };
   },
 
