@@ -3,7 +3,7 @@
 import { db } from './db.mjs';
 
 const PROVIDERS = {
-  hostinger: { label: 'Hostinger', smtp: 'smtp.hostinger.com', imap: 'imap.hostinger.com' },
+  hostinger: { label: 'Hostinger (cannot connect yet)', smtp: 'smtp.hostinger.com', imap: 'imap.hostinger.com' },
   zoho: { label: 'Zoho (your own domain)', smtp: 'smtppro.zoho.com', imap: 'imappro.zoho.com' },
   zoho_in: { label: 'Zoho India (your own domain)', smtp: 'smtppro.zoho.in', imap: 'imappro.zoho.in' },
   zoho_personal: { label: 'Zoho (@zohomail.com)', smtp: 'smtp.zoho.com', imap: 'imap.zoho.com' },
@@ -53,7 +53,8 @@ export const net = {
   },
 };
 async function lines(host, port) {
-  let c; try { c = await net.open(host, port); } catch { throw fail('Could not reach the mail server ' + host, 502); }
+  // Hostinger keeps its mail servers behind Cloudflare, and a Cloudflare Worker may not open a mail connection to Cloudflare's own network.
+  let c; try { c = await net.open(host, port); } catch { throw fail(/hostinger\.com$/.test(host) ? "Hostinger's mail servers can't be reached from where this app runs (a Cloudflare limit). Use a Zoho mailbox instead." : 'Could not reach the mail server ' + host, 502); }
   let buf = '';
   return {
     write: (t) => c.write(t), close: () => c.close(),

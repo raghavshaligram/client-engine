@@ -41,7 +41,7 @@ test('a mailbox is saved only if it can sign in, and its password is never retur
   assert.equal(ok.saved.email, 'hello@harvestmath.com'); assert.equal(ok.reading, true);
   assert.ok(seen.smtp.some(l => l.startsWith('smtp.hostinger.com EHLO')));
   const list = await call({ action: 'mailbox.list' });
-  assert.deepEqual(list.mailboxes, [{ email: 'hello@harvestmath.com', name: 'Raghav', provider: 'hostinger', label: 'Hostinger' }]);
+  assert.deepEqual(list.mailboxes, [{ email: 'hello@harvestmath.com', name: 'Raghav', provider: 'hostinger', label: 'Hostinger (cannot connect yet)' }]);
   assert.ok(!JSON.stringify(list).includes(PASS) && !JSON.stringify(db.T.settings).includes(PASS), 'stored encrypted');
 });
 
