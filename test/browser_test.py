@@ -9,7 +9,7 @@ PORT = 8899
 srv = subprocess.Popen(['node', os.path.join(ROOT, 'test/devserver.mjs'), str(PORT)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 assert 'ready' in srv.stdout.readline()
 site_port = urllib.request.urlopen(f'http://127.0.0.1:{PORT}/__siteport').read().decode()
-BASE = f'http://127.0.0.1:{PORT}/'
+BASE = f'http://127.0.0.1:{PORT}/classic.html'
 SENDER = 'raghav@getringsparrow.co'
 
 csv_path = os.path.join(OUT, 'results.csv')

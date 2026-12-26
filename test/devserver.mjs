@@ -42,6 +42,7 @@ installFetch({ db: fdb, ai: fakeOpenAI(), passthrough: true, testHosts: true });
 if (process.env.BLOCK_VA) { const f = globalThis.fetch; globalThis.fetch = (u, i) => String(u).includes('dpor.virginia.gov') ? Promise.resolve(new Response('blocked', { status: 403 })) : f(u, i); }
 const { default: handler } = await import('../src/api.mjs');
 const { default: goHandler } = await import('../src/go.mjs');
+const { default: scout } = await import('../src/lib/scout.mjs');
 
 const CSP = fs.readFileSync(path.join(root, 'public/_headers'), 'utf8').match(/Content-Security-Policy: (.+)/)[1];
 const port = Number(process.argv[2] || 8899);
@@ -49,6 +50,11 @@ http.createServer(async (req, res) => {
   if (req.url === '/api') {
     const chunks = []; for await (const c of req) chunks.push(c);
     const r = await handler(new Request('http://localhost/api', { method: req.method, headers: req.headers, body: req.method === 'POST' ? Buffer.concat(chunks) : undefined }));
+    res.writeHead(r.status, { 'Content-Type': 'application/json' }); res.end(await r.text()); return;
+  }
+  if (req.url === '/lsapi') {
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const r = await scout(new Request('http://localhost/lsapi', { method: req.method, headers: req.headers, body: req.method === 'POST' ? Buffer.concat(chunks) : undefined }));
     res.writeHead(r.status, { 'Content-Type': 'application/json' }); res.end(await r.text()); return;
   }
   if (req.url === '/__siteport') { res.end(process.env.SITE_PORT); return; }

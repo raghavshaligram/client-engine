@@ -1,0 +1,1438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client Engine</title>
+<meta name="theme-color" content="#efefec" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#252523" media="(prefers-color-scheme:dark)">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111110'/%3E%3Cpath d='M5 13h3v6H5zM10 13h3v6h-3zM15 13h3v6h-3z' fill='%23ffe600'/%3E%3Cpath d='M20 13h3v6h-3zM25 13h2v6h-2z' fill='%235d5d59'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Hanken Grotesk";src:url(/fonts/hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;
+  --bg:#fff;--panel:#fff;--ink:#111110;--muted:#5d5d59;--line:#dcdcd7;--soft:#efefec;--field:#fff;--edge:#8f8f89;
+  --brand:#111110;--brand-ink:#fff;--mark:#ffe600;--mark-ink:#111110;--accent:#111110;
+  --good:#1c6b3c;--good-bg:#e4f3e9;--warn:#7a4b00;--warn-bg:#fdf0d5;--bad:#a8261c;--bad-bg:#fbe7e4;--info:#1d4f91;--info-bg:#e3edfa;
+  --radius:4px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161615;--panel:#161615;--ink:#f3f3ef;--muted:#a9a9a3;--line:#363633;--soft:#252523;--field:#1e1e1c;--edge:#74746e;--brand:#f3f3ef;--brand-ink:#161615;--accent:#f3f3ef;--good:#8fd6a8;--good-bg:#1c3325;--warn:#f1c676;--warn-bg:#352a14;--bad:#f59a8f;--bad-bg:#3b1f1b;--info:#9cc4f5;--info-bg:#1b2a3d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161615;--panel:#161615;--ink:#f3f3ef;--muted:#a9a9a3;--line:#363633;--soft:#252523;--field:#1e1e1c;--edge:#74746e;--brand:#f3f3ef;--brand-ink:#161615;--accent:#f3f3ef;--good:#8fd6a8;--good-bg:#1c3325;--warn:#f1c676;--warn-bg:#352a14;--bad:#f59a8f;--bad-bg:#3b1f1b;--info:#9cc4f5;--info-bg:#1b2a3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3{font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+nav{background:var(--soft);padding:20px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+.logo{font-weight:700;font-size:18px;padding:2px 10px 18px;display:flex;gap:10px;align-items:center;letter-spacing:-.02em}
+.logo svg{width:26px;height:26px;flex:none}
+nav .g{font-size:13px;color:var(--muted);padding:16px 10px 4px}
+nav button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:40px;padding:0 10px;border-radius:var(--radius);display:flex;align-items:center;gap:10px;font-weight:500}
+nav button svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button span.t{flex:1}
+nav button:hover{background:var(--line)}
+nav button.on{background:var(--brand);color:var(--brand-ink)}
+nav button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+nav .count{font-size:13px;font-weight:600;background:var(--mark);color:var(--mark-ink);border-radius:20px;padding:0 8px;line-height:21px}
+#navMore{display:none}
+main{padding:28px clamp(20px,4vw,56px) 80px;max-width:1180px;width:100%}
+header.top{display:flex;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+header.top h1{font-size:34px;line-height:1.1;margin:0;flex:1 1 auto;letter-spacing:-.025em}
+.pick{display:flex;align-items:center;gap:8px;font-weight:500}
+.pick select{font-weight:600;min-width:210px}
+.seg{display:inline-flex;border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:8px 14px;font-weight:500;color:var(--muted);border-right:1px solid var(--edge)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--brand);color:var(--brand-ink)}
+.seg button:focus-visible{outline:3px solid var(--ink);outline-offset:-4px}
+.card{background:var(--panel);border-top:2px solid var(--ink);padding:16px 0 26px;margin-bottom:8px}
+.card h2{font-size:20px;margin:0 0 4px;line-height:1.25}
+.card h3{font-size:16px;margin:18px 0 6px}
+.sub{color:var(--muted);margin:0 0 14px;max-width:70ch}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px}
+.stat{border-top:2px solid var(--ink);padding:10px 0 22px}
+.stat b{display:block;font-size:42px;font-weight:600;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:15px}
+.btn{cursor:pointer;border:1px solid var(--edge);background:var(--field);color:var(--ink);padding:0 16px;min-height:44px;border-radius:var(--radius);font:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.primary:hover{opacity:.86}
+.btn.danger{color:var(--bad)}
+.btn.small{padding:0 12px;min-height:36px;font-size:15px}
+.btn:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:var(--radius);padding:9px 11px;width:100%;min-height:44px}
+input[type=checkbox]{min-height:0;width:20px!important;height:20px;flex:none;accent-color:var(--ink)}
+input[type=file]{padding:8px}
+textarea{min-height:90px;resize:vertical;line-height:1.5}
+textarea.mail{min-height:190px;line-height:1.55}
+label{display:block;font-size:15px;font-weight:600;margin:14px 0 5px}
+label small{font-weight:400;font-size:14px;color:var(--muted)}
+.note{padding:14px 16px;border-radius:var(--radius);margin:0 0 18px;background:var(--soft)}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.note.bad{background:var(--bad-bg);color:var(--bad)}
+.note.good{background:var(--good-bg);color:var(--good)}
+.note a{color:inherit}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--muted);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0;padding-left:12px}
+.pill{display:inline-block;font-size:14px;font-weight:500;border-radius:3px;padding:1px 8px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+.mono{font-family:var(--mono);font-size:14px}
+pre.foot{white-space:pre-wrap;font-family:inherit;font-size:15px;line-height:1.5;color:var(--muted);margin:10px 0 0}
+.mail-card{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px}
+.mail-card .who{font-size:15px}
+.mail-card .who b{font-size:16px;display:block}
+.log{font-family:var(--mono);font-size:14px;background:var(--soft);border-radius:var(--radius);padding:12px;max-height:260px;overflow:auto;white-space:pre-wrap}
+.empty{color:var(--muted);padding:26px 0}
+.hide{display:none!important}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--radius);max-width:min(420px,calc(100vw - 32px));z-index:9;font-weight:500}
+.gate{max-width:420px;margin:14vh auto;padding:0 20px}
+code{overflow-wrap:anywhere;font-family:var(--mono);font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:3px}
+summary{cursor:pointer}
+/* Daily five */
+.day{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 34px;align-items:end;margin-bottom:30px}
+.day .n{font-size:clamp(88px,13vw,150px);font-weight:600;line-height:.78;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.day h2{font-size:26px;line-height:1.15;margin:0 0 4px;letter-spacing:-.02em}
+.day p{margin:0;color:var(--muted);max-width:52ch}
+.five{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.five i{height:26px;background:var(--soft);border-radius:2px;box-shadow:inset 0 0 0 1px var(--line)}
+.five i.d{background:var(--mark);box-shadow:none}
+.msg{border-top:2px solid var(--ink)}
+.msg>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;align-items:baseline}
+.msg>summary::-webkit-details-marker{display:none}
+.msg>summary b{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.msg>summary .muted{grid-column:1/-1;font-size:15px;overflow-wrap:anywhere}
+.msg[open]>summary .muted.sj{display:none}
+.msg .in{padding-bottom:22px}
+.who2{padding:12px 0;border-top:1px solid var(--line)}
+.compose{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px}
+.facts{background:var(--soft);border-radius:var(--radius);padding:16px 18px;align-self:start;font-size:15px}
+.facts b{display:block;margin-top:12px}.facts b:first-child{margin-top:0}
+.facts ul{margin:4px 0 0;padding-left:18px}
+h2.dayh{font-size:20px;margin:26px 0 8px;letter-spacing:-.01em}
+.msg.soon{border-top:1px solid var(--line)}
+.msg.soon>summary{padding:12px 0}
+.msg.soon>summary b{font-size:17px}
+.fold>summary{font-weight:600;font-size:18px;min-height:32px}
+.fold[open]>summary{margin-bottom:12px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.pill.info{background:var(--info-bg);color:var(--info)}
+.pill.mark{background:var(--mark);color:var(--mark-ink)}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tiles button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 9px;display:block}
+.tiles button b{display:block;font-size:32px;line-height:1.05;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tiles button span{font-size:14px;color:var(--muted);display:block;line-height:1.25;margin-top:2px}
+.tiles button:hover{background:var(--soft)}
+.tiles button.hot{background:var(--mark);border-color:var(--mark);color:var(--mark-ink)}
+.tiles button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.tiles button.on span,.tiles button.hot span{color:inherit}
+.tiles button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.nowbar{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;background:var(--soft);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px}
+.nowbar .five{flex:0 0 150px}.nowbar .five i{height:14px}
+.tools{margin-bottom:8px}.tools select{width:auto;min-width:190px}.tools input{flex:1 1 200px;max-width:320px}
+.trk{border-top:2px solid var(--ink);--cols:minmax(0,2.3fr) minmax(0,1.15fr) 122px 74px 74px 108px 74px}
+.trk .h{display:grid;grid-template-columns:var(--cols);gap:0 14px;font-size:14px;color:var(--muted);padding:8px 0;border-bottom:1px solid var(--line)}
+.trk button.r{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:var(--cols);gap:0 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.trk button.r:hover{background:var(--soft);box-shadow:-12px 0 0 var(--soft),12px 0 0 var(--soft)}
+.trk button.r:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.trk .w b{display:block;font-weight:600;overflow-wrap:anywhere}.trk .w .muted{display:block;font-size:14px;overflow-wrap:anywhere}
+.trk .d{font-size:15px;font-variant-numeric:tabular-nums}.trk .sum{display:none}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:6}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100vw);background:var(--bg);z-index:7;overflow-y:auto;padding:22px 24px 48px;box-shadow:-14px 0 44px rgba(0,0,0,.2)}
+.drawer h2{margin:0 0 2px;font-size:22px;line-height:1.2}.drawer h3{font-size:16px;margin:22px 0 4px}
+.dhead{display:flex;gap:12px;align-items:flex-start}.dhead>div{flex:1}
+.hist{list-style:none;margin:0;padding:0}.hist li{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.hist time{flex:0 0 128px;color:var(--muted)}
+/* Apps */
+.apps{border-top:2px solid var(--ink)}
+.apps button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) repeat(3,54px) 18px;gap:4px 20px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
+.apps button:hover{background:var(--soft);box-shadow:-12px 0 0 var(--soft),12px 0 0 var(--soft)}
+.apps button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.apps .nm{font-size:19px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.apps .by{font-size:15px;color:var(--muted)}
+.apps .by em{display:block;font-style:normal;color:var(--ink)}
+.apps .k{text-align:right;font-size:14px;color:var(--muted)}
+.apps .k b{display:block;font-size:24px;line-height:1.1;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.apps svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;margin-top:5px}
+@media (max-width:860px){
+  .shell{display:block}
+  nav{position:fixed;inset:auto 0 0 0;height:auto;max-height:80vh;z-index:5;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
+  .logo,nav .g,nav .grow{display:none}
+  #autoNav{display:contents}
+  nav button{flex-direction:column;justify-content:center;gap:2px;min-height:54px;padding:4px 2px;font-size:13px;text-align:center;position:relative}
+  nav button span.t{flex:none}
+  nav .count{position:absolute;top:3px;left:calc(50% + 6px);font-size:13px;line-height:18px;padding:0 6px}
+  nav.auto button.x{display:none}
+  nav.auto #navMore{display:flex}
+  nav.auto.open{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:12px}
+  nav.auto.open button.x{display:flex}
+  main{padding:18px 16px calc(100px + env(safe-area-inset-bottom,0px))}
+  header.top{margin-bottom:16px;gap:10px}
+  header.top h1{font-size:28px}
+  .pick,.pick select{width:100%}
+  .pick span{display:none}
+  .grid2,.grid3,.mail-card,.compose{grid-template-columns:minmax(0,1fr)}
+  .grid3:has(>.stat){grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+  .stat b{font-size:34px}
+  .row > .grow-text{flex:1 1 100%!important}
+  .day{gap:12px 18px}
+  .day h2{font-size:21px}
+  .apps button{grid-template-columns:repeat(3,minmax(0,1fr)) 18px;gap:8px 12px}
+  .apps .nm{grid-column:1/4}.apps svg{grid-row:1;grid-column:4}
+  .apps .by{grid-column:1/-1}
+  .apps .k{text-align:left}.apps .k b{font-size:20px;display:inline;margin-right:5px}
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tiles button{padding:8px 8px 7px}.tiles button b{font-size:24px}.tiles button span{font-size:13px}
+  .trk .h,.trk .c.a,.trk .c.d{display:none}
+  .trk button.r{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0}
+  .trk .sum{display:block;grid-column:1/-1;font-size:14px}
+  .tools select,.tools input{flex:1 1 100%;max-width:none;width:100%}
+  .drawer{padding:16px 16px 40px}
+  table{display:block;overflow-x:auto}
+  #sTbl input[data-f=email]{min-width:210px}#sTbl select{min-width:140px}
+  .pill{white-space:normal}
+  .toast{right:16px;left:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:no-preference){.five i{transition:background .25s}}
+</style>
+</head>
+<body>
+<div id="gate" class="gate hide">
+  <div class="card">
+    <h2>Client Engine</h2>
+    <p class="sub">Enter the app key you set as <code>APP_KEY</code> in Cloudflare.</p>
+    <input id="keyIn" type="password" autocomplete="current-password" placeholder="App key">
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="keyBtn">Open</button><span id="keyErr" class="muted small"></span></div>
+  </div>
+</div>
+
+<div id="app" class="shell hide">
+  <nav id="nav" aria-label="Main">
+    <a class="btn small" href="/" style="margin:0 6px 14px">Back to Client Engine</a><div class="logo hide"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="3" fill="#111110"/><path d="M4 10h3v6H4zM8 10h3v6H8zM12 10h3v6h-3z" fill="#ffe600"/><path d="M16 10h3v6h-3zM20 10h3v6h-3z" fill="#77776f"/></svg>Client Engine</div>
+    <button data-view="five" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3v5H4zM10.5 12h3v5h-3zM17 12h3v5h-3zM4 7h16"/></svg><span class="t">Emails</span></button>
+    <button data-view="conversations" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="t">Reddit &amp; X</span> <span class="count hide" id="nConv"></span></button>
+    <span id="autoNav" style="display:contents">
+    <div class="g">Find</div>
+    <button data-view="find" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20"/></svg><span class="t">Find people</span></button><button data-view="prospects" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.5 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500"/></svg><span class="t">Prospects</span></button>
+    <div class="g">Write and send</div>
+    <button data-view="today" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg><span class="t">Autopilot</span></button><button data-view="queue" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span class="t">Queue</span> <span class="count hide" id="nQueue"></span></button><button data-view="send" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.500-6.500z"/></svg><span class="t">Send</span></button><button data-view="replies" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10c3.500 0 6 2 6 6"/></svg><span class="t">Replies</span> <span class="count hide" id="nReplies"></span></button><button data-view="results" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="t">Results</span></button>
+    </span>
+    <div class="g">Set up</div>
+    <button data-view="products" class="" id="navProducts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span class="t">Apps</span></button><button data-view="settings" class="x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg><span class="t">Settings</span></button>
+    <button id="navMore" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg><span class="t">More</span></button>
+  </nav>
+  <main>
+    <header class="top">
+      <h1 id="title">Emails</h1>
+      <label class="pick" id="productPick" style="margin:0"><span>App</span><select id="productSel" aria-label="App"></select></label>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+<div id="toast" class="toast hide"></div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+'use strict';
+// ---------------------------------------------------------------- basics
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = { get(k, d) { try { const v = localStorage.getItem('ce.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+                set(k, v) { try { localStorage.setItem('ce.' + k, JSON.stringify(v)); } catch {} } };
+let KEY = store.get('key', '');
+if (!KEY) { try { KEY = JSON.parse(localStorage.getItem('client-engine-scout-v1')).settings.appKey || ''; if (KEY) store.set('key', KEY); } catch {} }
+const S = { view: location.hash === '#reddit' ? 'conversations' : store.get('view', 'five'), product: store.get('product', 'dispatch911'), setup: null, products: [], senders: [], tokens: {}, sending: {}, busy: false };
+
+function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hide'), ms); }
+
+async function api(action, data = {}) {
+  const res = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-app-key': KEY }, body: JSON.stringify({ action, ...data }) });
+  const out = await res.json().catch(() => ({ error: 'The server sent back something unexpected (' + res.status + ')' }));
+  if (res.status === 401) { showGate('Wrong app key.'); throw new Error('Wrong app key'); }
+  if (!res.ok || out.error) throw new Error(out.error || 'Request failed');
+  return out;
+}
+const product = () => S.products.find(p => p.id === S.product) || S.products[0];
+const fmtDate = d => d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+const fmtTime = d => d ? new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+
+// ---------------------------------------------------------------- start
+function showGate(msg) { $('#app').classList.add('hide'); $('#gate').classList.remove('hide'); $('#keyErr').textContent = msg || ''; $('#keyIn').focus(); }
+$('#keyBtn').onclick = async () => { KEY = $('#keyIn').value.trim(); store.set('key', KEY); boot(); };
+$('#keyIn').onkeydown = e => { if (e.key === 'Enter') $('#keyBtn').click(); };
+
+async function boot() {
+  if (!KEY) return showGate();
+  try {
+    S.setup = await api('setup.status');
+  } catch (e) { if (!/app key/i.test(e.message)) showGate(e.message); return; }
+  $('#gate').classList.add('hide'); $('#app').classList.remove('hide');
+  S.products = S.setup.products || []; S.senders = S.setup.senders || [];
+  if (!S.products.find(p => p.id === S.product)) S.product = S.products[0]?.id;
+  showNav(); renderProductSeg(); go(S.view);
+  refreshBadges();
+}
+
+// The autopilot screens stay out of the way until automatic work is switched on.
+function showNav() {
+  const on = !!S.setup?.automation?.on;
+  $('#autoNav').classList.toggle('hide', !on); $('#nav').classList.toggle('auto', on);
+  if (!on && !['five', 'conversations', 'products', 'settings'].includes(S.view)) S.view = 'five';
+}
+const byName = () => [...S.products].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+function setProduct(id) { S.product = id; store.set('product', id); renderProductSeg(); }
+function renderProductSeg() {
+  const el = $('#productSel');
+  el.innerHTML = byName().map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.paused ? ' (paused)' : ''}</option>`).join('');
+  el.value = S.product;
+  el.onchange = () => { setProduct(el.value); go(S.view); refreshBadges(); };
+}
+$('#navMore').onclick = () => { const o = $('#nav').classList.toggle('open'); $('#navMore').setAttribute('aria-expanded', o); };
+$('#nav').querySelectorAll('button[data-view]').forEach(b => b.onclick = () => { S.app = ''; $('#nav').classList.remove('open'); $('#navMore').setAttribute('aria-expanded', false); go(b.dataset.view); scrollTo(0, 0); });
+
+const TITLES = { five: 'Emails', today: 'Autopilot', find: 'Find people', prospects: 'Prospects', queue: 'Queue', send: 'Send', replies: 'Replies', conversations: 'Reddit and X', results: 'Results', products: 'Apps', settings: 'Settings' };
+async function go(view) {
+  S.view = view; store.set('view', view);
+  $('#nav').querySelectorAll('button[data-view]').forEach(b => { b.classList.toggle('on', b.dataset.view === view); if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  // Until the database is connected, every screen shows what's left to set up.
+  if (!S.products.length) {
+    $('#title').textContent = 'Finish setup'; $('#productPick').classList.add('hide');
+    try { await VIEWS.setup(); } catch (e) { $('#view').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+    return;
+  }
+  $('#title').textContent = TITLES[view];
+  $('#productPick').classList.toggle('hide', view === 'settings' || view === 'five' || (view === 'products' && !S.app));
+  $('#view').innerHTML = '<div class="empty">Loading…</div>';
+  try { await VIEWS[view](); } catch (e) { $('#view').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+}
+
+async function refreshBadges() {
+  if (!S.products.length) return;
+  if (!S.setup?.automation?.on) {
+    try { const n = (await api('radar.queue', { productId: S.product })).rows.length; $('#nConv').textContent = n; $('#nConv').classList.toggle('hide', !n); } catch {}
+    return;
+  }
+  try {
+    const [q, r, c] = await Promise.all([api('queue.list', { productId: S.product }), api('replies.list', { productId: S.product }), api('radar.queue', { productId: S.product })]);
+    const nq = q.messages.length, nr = r.replies.length, nc = c.rows.length;
+    $('#nConv').textContent = nc; $('#nConv').classList.toggle('hide', !nc);
+    $('#nQueue').textContent = nq; $('#nQueue').classList.toggle('hide', !nq);
+    $('#nReplies').textContent = nr; $('#nReplies').classList.toggle('hide', !nr);
+  } catch {}
+}
+
+// ---------------------------------------------------------------- CSV
+function detectDelim(text) {
+  const first = text.split(/\r?\n/, 1)[0];
+  const c = d => first.split(d).length;
+  return [['\t', c('\t')], [',', c(',')], [';', c(';')], ['|', c('|')]].sort((a, b) => b[1] - a[1])[0][0];
+}
+function parseCSV(text, delim) {
+  text = text.replace(/^﻿/, '');
+  delim = delim || detectDelim(text);
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += ch;
+    } else if (ch === '"' && f === '') q = true;
+    else if (ch === delim) { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(x => x !== '')) rows.push(row); row = []; }
+    else f += ch;
+  }
+  row.push(f); if (row.some(x => x !== '')) rows.push(row);
+  const head = (rows.shift() || []).map(h => h.trim());
+  return { head, rows: rows.map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? '').trim()]))) };
+}
+const readFile = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsText(f); });
+
+// ---------------------------------------------------------------- Setup (database not connected yet)
+const VIEWS = {};
+VIEWS.setup = async () => {
+  $('#view').innerHTML = `<div class="note bad"><b>The database didn't answer.</b> ${esc(S.setup?.dbError || '')}</div>
+    <div class="card"><p class="sub">In Cloudflare, open this Worker, then Bindings. There should be a D1 database with the name <code>DB</code>. The app makes its own tables.</p><button class="btn primary" id="recheck">Check again</button></div>`;
+  $('#recheck').onclick = async () => { $('#recheck').disabled = true; await boot(); };
+};
+
+// ---------------------------------------------------------------- Emails: every person tracked from written to answered
+const dShort = x => !x ? '' : new Date(typeof x === 'string' && x.length === 10 ? x + 'T12:00:00' : x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const dLong = x => new Date(x + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+VIEWS.five = async () => {
+  const d = await api('five.list'), rows = d.rows || [], WEEK = 7 * 86_400_000;
+  const todayIds = new Set(d.today.map(r => r.id)), done = Math.min(d.sentToday, d.perDay);
+  const due = r => r.status === 'sent' && !r.followed_up_at && Date.parse(r.sent_at) <= Date.now() - WEEK;
+  const FILT = { all: r => r.status !== 'skipped', today: r => todayIds.has(r.id), ready: r => r.status === 'ready', sent: r => r.status === 'sent', due,
+    replied: r => r.status === 'replied', yes: r => r.status === 'yes', no: r => r.status === 'no' || r.status === 'skipped' };
+  const TILES = [['all', 'Everyone'], ['today', 'Send today'], ['ready', 'Waiting'], ['sent', 'Sent'], ['due', 'Reminder due'], ['replied', 'Replied'], ['yes', 'Yes'], ['no', 'No']];
+  const apps = [...new Set(rows.map(r => r.offer))].sort();
+  let tab = store.get('ftab', 'all'), app = store.get('fapp', ''), q = '';
+  if (!FILT[tab]) tab = 'all'; if (!apps.includes(app)) app = '';
+  const signed = r => r.body + (channel(r.contact) === 'email' && d.footer ? '\n\n--\n' + d.footer : '');
+  const openBtn = r => { const t = encodeURIComponent(signed(r).replace(/\n/g, '\r\n')), c = channel(r.contact);
+    return c === 'email' ? `<a class="btn primary" id="dOpen" href="mailto:${encodeURIComponent(r.contact)}?subject=${encodeURIComponent(r.subject || '')}&body=${t}">Open in email</a>`
+      : c === 'phone' ? `<a class="btn primary" id="dOpen" target="_blank" rel="noopener noreferrer" href="https://wa.me/${r.contact.replace(/\D/g, '')}?text=${encodeURIComponent(r.body)}">Open WhatsApp</a>`
+      : `<a class="btn primary" id="dOpen" target="_blank" rel="noopener noreferrer" href="${esc(r.contact)}">Open page</a>`; };
+  const stOf = r => due(r) ? ['Reminder due', 'warn'] : ({ ready: todayIds.has(r.id) ? ['Send today', 'mark'] : ['Waiting', ''], sent: ['Sent', 'info'], replied: ['Replied', 'warn'], yes: ['Yes', 'good'], no: ['No', 'bad'], skipped: ['Removed', ''] })[r.status] || [r.status, ''];
+  const rank = r => todayIds.has(r.id) ? 0 : due(r) ? 1 : ({ replied: 2, ready: 3, sent: 4, yes: 5, no: 6, skipped: 7 })[r.status] ?? 8;
+  const when = r => r.status === 'ready' ? (r.send_from || '9999') : String(8e15 - Date.parse(r.sent_at || r.created_at));
+  const remind = r => r.followed_up_at ? 'Sent ' + dShort(r.followed_up_at) : r.status === 'sent' ? 'Due ' + dShort(Date.parse(r.sent_at) + WEEK) : '';
+  const line = r => { const [l, c] = stOf(r), rem = remind(r);
+    const sum = !r.sent_at ? (r.send_from ? 'Send on ' + dShort(r.send_from) : 'Any weekday') : 'Sent ' + dShort(r.sent_at) + (r.replied_at ? ', answered ' + dShort(r.replied_at) : rem ? ', reminder ' + rem.toLowerCase() : '');
+    return `<button class="r" data-id="${r.id}"><span class="w"><b>${esc(r.name)}</b><span class="muted">${esc(r.contact)}</span></span><span class="c a"><span class="pill">${esc(r.offer)}</span></span><span class="c"><span class="pill ${c}">${l}</span></span>
+      <span class="c d">${r.send_from ? dShort(r.send_from) : 'Any day'}</span><span class="c d">${dShort(r.sent_at) || '–'}</span><span class="c d">${rem || '–'}</span><span class="c d">${dShort(r.replied_at) || '–'}</span><span class="sum muted">${esc(sum)}</span></button>`; };
+  const nextN = rows.filter(r => r.status === 'ready' && r.send_from === d.later).length;
+  const now = d.today.length ? `<b>${done} of ${d.perDay} sent today.</b> ${d.today.length} left to send.`
+    : done >= d.perDay ? '<b>Done for today.</b> Come back tomorrow.'
+    : d.later ? `<b>Nothing to send today.</b> Next: ${dLong(d.later)}, ${nextN} email${nextN === 1 ? '' : 's'}.`
+    : d.waiting ? '<b>Nothing to send today.</b>' : '<b>Nobody in the list yet.</b> Add people below.';
+  $('#view').innerHTML = `
+    ${!d.footer ? `<div class="note warn"><b>Add your name and postal address once.</b> US law asks for it on business emails, with a way to say no. It goes under every email.
+      <textarea id="fFoot" style="margin-top:10px;min-height:100px" aria-label="Name and postal address"></textarea><button class="btn small" id="fFootSave" style="margin-top:10px">Save</button></div>` : ''}
+    <div class="tiles" id="tTiles"></div>
+    <div class="nowbar"><span style="flex:1 1 260px">${now}</span><div class="five" aria-hidden="true">${Array.from({ length: d.perDay }, (_, i) => `<i class="${i < done ? 'd' : ''}"></i>`).join('')}</div>${d.today.length ? '<button class="btn small primary" id="tGoToday">Show today\'s</button>' : ''}</div>
+    <div class="row tools"><select id="tApp" aria-label="App"><option value="">All apps</option>${apps.map(a => `<option ${a === app ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+      <input id="tQ" type="search" placeholder="Search name or email" aria-label="Search"><span style="flex:1"></span><button class="btn small" id="tCsv">Download list</button></div>
+    <div class="trk" id="tList"></div>
+    <div style="height:26px"></div>
+    <details class="card fold"><summary>Add someone yourself</summary>
+      <p class="sub">Pick the app, and what you may say about it appears beside the message.</p>
+      <div class="compose"><div>
+      <label for="aOffer" style="margin-top:0">What it's for</label><select id="aOffer">${byName().map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">Something else</option></select>
+      <input id="aOther" class="hide" placeholder="Automatic videos" aria-label="What it's for" style="margin-top:8px">
+      <div class="grid2" style="gap:0 16px"><div><label for="aName">Name</label><input id="aName"></div><div><label for="aContact">Email, web link or +phone</label><input id="aContact" autocapitalize="none"></div></div>
+      <label for="aSubject">Subject <small>emails only</small></label><input id="aSubject">
+      <label for="aBody">Message</label><textarea id="aBody" class="mail"></textarea>
+      <label for="aFrom">Not before <small>optional</small></label><input id="aFrom" type="date">
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="aAdd">Add to the list</button></div>
+      </div><div class="facts" id="aFacts"></div></div>
+      <details style="margin-top:14px"><summary>Add a whole list</summary>
+        <p class="small muted">A CSV file with the columns offer, name, contact, subject, message, send_from. Write the app's name in the offer column.</p><input type="file" id="aFile" accept=".csv,text/csv,text/plain"></details></details>
+    <div id="aLog"></div>
+    ${d.footer ? `<details class="card fold"><summary>Name and address under every email</summary><textarea id="fFoot" style="min-height:100px" aria-label="Name and postal address">${esc(d.footer)}</textarea><button class="btn small" id="fFootSave" style="margin-top:8px">Save</button></details>` : ''}
+    <div class="shade hide" id="shade"></div><aside class="drawer hide" id="drawer" aria-label="Email details"></aside>`;
+
+  const paint = () => {
+    const mine = rows.filter(r => !app || r.offer === app);
+    $('#tTiles').innerHTML = TILES.map(([k, l]) => { const n = mine.filter(FILT[k]).length; return `<button data-t="${k}" class="${k === tab ? 'on' : ''} ${n && (k === 'today' || k === 'due' || k === 'replied') ? 'hot' : ''}" aria-pressed="${k === tab}"><b>${n}</b><span>${l}</span></button>`; }).join('');
+    $('#tTiles').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; store.set('ftab', tab); paint(); });
+    const list = mine.filter(FILT[tab]).filter(r => !q || (r.name + ' ' + r.contact).toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b) || when(a).localeCompare(when(b)));
+    $('#tList').innerHTML = list.length ? `<div class="h"><span>Who</span><span>App</span><span>Status</span><span>Send on</span><span>Sent</span><span>Reminder</span><span>Answer</span></div>` + list.map(line).join('')
+      : `<div class="empty">${rows.length ? 'Nobody here. Pick another box above.' : 'Nobody yet.'}</div>`;
+    $('#tList').querySelectorAll('button.r').forEach(b => b.onclick = () => openDrawer(b.dataset.id));
+  };
+  $('#tApp').onchange = e => { app = e.target.value; store.set('fapp', app); paint(); };
+  $('#tQ').oninput = e => { q = e.target.value.trim().toLowerCase(); paint(); };
+  if ($('#tGoToday')) $('#tGoToday').onclick = () => { tab = 'today'; store.set('ftab', tab); paint(); };
+  $('#tCsv').onclick = () => {
+    const cell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', day = v => v ? String(v).slice(0, 10) : '';
+    const txt = [['app', 'name', 'contact', 'status', 'send_on', 'sent', 'reminder_sent', 'answered', 'closed', 'subject', 'note'], ...rows.map(r => [r.offer, r.name, r.contact, stOf(r)[0], r.send_from, day(r.sent_at), day(r.followed_up_at), day(r.replied_at), day(r.closed_at), r.subject, r.note])].map(x => x.map(cell).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.download = 'client-engine-emails.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  // One person: the message, what happened, and what to do next.
+  const closeDrawer = () => { S.fiveOpen = ''; $('#drawer')?.classList.add('hide'); $('#shade')?.classList.add('hide'); };
+  const mark = async (r, what) => {
+    if (['replied', 'yes', 'no', 'stop', 'followed'].includes(what) && !r.sent_at) await api('five.mark', { id: r.id, what: 'sent' });
+    await api('five.mark', { id: r.id, what });
+    if (what === 'yes') toast('A yes! Answer them today.');
+    S.fiveOpen = what === 'skip' || what === 'stop' ? '' : r.id; await go('five');
+  };
+  const openDrawer = id => {
+    const r = rows.find(x => x.id === id); if (!r) return; S.fiveOpen = id;
+    const [l, c] = stOf(r), isMail = channel(r.contact) === 'email', b = (w, t, cls = '') => `<button class="btn ${cls}" data-m="${w}">${t}</button>`;
+    const next = r.status === 'ready' ? openBtn(r) + b('sent', 'I sent it')
+      : r.status === 'sent' ? (due(r) ? '<button class="btn primary" id="dRemind">Copy reminder</button>' + b('followed', 'Reminder sent') : '') + b('replied', 'They replied') + b('yes', 'Yes') + b('no', 'No')
+      : r.status === 'replied' ? b('yes', 'Yes', 'primary') + b('no', 'No') : b('unsent', 'Put back in the list');
+    const hist = [[r.created_at, 'Added to the list'], [r.sent_at, 'Sent'], [r.followed_up_at, 'Reminder sent'], [r.replied_at, 'They answered'],
+      [r.closed_at, r.status === 'yes' ? 'Marked yes' : r.status === 'no' ? 'Marked no' : r.status === 'skipped' ? 'Removed from the list' : 'Closed']].filter(x => x[0]).sort((x, y) => x[0].localeCompare(y[0]));
+    $('#drawer').innerHTML = `
+      <div class="dhead"><div><h2>${esc(r.name)}</h2><span class="muted" style="overflow-wrap:anywhere">${esc(r.contact)}</span></div><button class="btn small" id="dX">Close</button></div>
+      <p style="margin:8px 0 14px"><span class="pill">${esc(r.offer)}</span> <span class="pill ${c}">${l}</span></p>
+      <div class="row" id="dNext">${next}<button class="btn" id="dCopy">Copy</button></div>
+      ${isMail ? `<label for="dSub">Subject</label><input id="dSub" data-e="subject" value="${esc(r.subject)}">` : ''}
+      <label for="dBody">Message</label><textarea class="mail" id="dBody" data-e="body">${esc(r.body)}</textarea>
+      ${isMail && d.footer ? `<pre class="foot">--\n${esc(d.footer)}</pre>` : ''}
+      <div class="grid2" style="gap:0 16px"><div><label for="dFrom">Send on or after</label><input type="date" id="dFrom" data-e="send_from" value="${esc(r.send_from || '')}"></div>
+        <div><label for="dSt">Status</label><select id="dSt">${[['unsent', 'Waiting', 'ready'], ['sent', 'Sent', 'sent'], ['replied', 'Replied', 'replied'], ['yes', 'Yes', 'yes'], ['no', 'No', 'no'], ['skip', 'Removed', 'skipped'], ['stop', "Don't contact again", '']].map(([w, t, s]) => `<option value="${w}" ${s === r.status ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+      <label for="dNote">Notes</label><textarea id="dNote" data-e="note" placeholder="What they said, what you promised">${esc(r.note || '')}</textarea>
+      <h3>History</h3><ul class="hist">${hist.map(([t, x]) => `<li><time>${fmtTime(t)}</time><span>${x}</span></li>`).join('')}</ul>`;
+    $('#drawer').classList.remove('hide'); $('#shade').classList.remove('hide'); $('#drawer').scrollTop = 0;
+    $('#dX').onclick = closeDrawer; $('#shade').onclick = closeDrawer;
+    $('#dCopy').onclick = async () => toast(await copyText(signed(r)) ? 'Copied.' : 'Could not copy. Select the text and copy it.');
+    if ($('#dRemind')) $('#dRemind').onclick = async () => toast(await copyText('Hi, just checking this reached you. If it is not useful, no problem, and I will not write again.') ? 'Reminder copied. Reply in the same email.' : 'Could not copy.');
+    $('#drawer').querySelectorAll('[data-e]').forEach(el => {
+      el.oninput = () => { r[el.dataset.e] = el.value; const a = $('#dOpen'); if (a && el.dataset.e !== 'note') { const t = document.createElement('div'); t.innerHTML = openBtn(r); a.href = t.firstElementChild.href; } };
+      el.onchange = async () => { try { await api('five.edit', { id: r.id, [el.dataset.e]: el.value }); paint(); toast('Saved.', 1500); } catch (e) { toast(e.message); } };
+    });
+    const act = async (el, what) => { el.disabled = true; try { await mark(r, what); } catch (e) { toast(e.message); el.disabled = false; } };
+    $('#drawer').querySelectorAll('[data-m]').forEach(el => el.onclick = () => act(el, el.dataset.m));
+    $('#dSt').onchange = e => act(e.target, e.target.value);
+  };
+  document.onkeydown = e => { if (e.key === 'Escape' && S.fiveOpen) closeDrawer(); };
+
+  const facts = () => {
+    const p = S.products.find(x => x.id === $('#aOffer').value), li = t => `<ul>${String(t || '').split('\n').filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    $('#aOther').classList.toggle('hide', !!p); $('#aFacts').classList.toggle('hide', !p);
+    if (p) { store.set('offer', p.id); $('#aFacts').innerHTML = `<b>Who to write to</b>${esc(p.buyer)}<b>What to offer</b>${esc(p.offer)}<b>Price</b>${esc(p.price)}<b>What you can say</b>${li(p.proof)}<b>Never say</b>${li(p.never_say)}`; }
+  };
+  $('#aOffer').value = store.get('offer', 'dispatch911'); if (!$('#aOffer').value) $('#aOffer').selectedIndex = 0; $('#aOffer').onchange = facts; facts();
+  $('#fFootSave').onclick = async () => { try { await api('five.footer', { footer: $('#fFoot').value }); toast('Saved.'); go('five'); } catch (e) { toast(e.message); } };
+  const add = async list => {
+    const r = await api('five.add', { rows: list });
+    const msg = `<div class="note ${r.problems.length ? 'warn' : 'good'}">Added ${r.added}.${r.problems.length ? ' Not added:<br>' + r.problems.map(esc).join('<br>') : ''}</div>`;
+    if (r.added) await go('five'); $('#aLog').innerHTML = msg;
+  };
+  $('#aAdd').onclick = async () => { try { await add([{ offer: S.products.find(p => p.id === $('#aOffer').value)?.name || $('#aOther').value, name: $('#aName').value, contact: $('#aContact').value, subject: $('#aSubject').value, body: $('#aBody').value, send_from: $('#aFrom').value }]); } catch (e) { toast(e.message); } };
+  $('#aFile').onchange = async e => { try { await add(parseCSV(await readFile(e.target.files[0])).rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.toLowerCase(), v])))); } catch (x) { toast(x.message); } };
+  paint();
+  if (S.fiveOpen) openDrawer(S.fiveOpen);
+};
+const channel = c => /^https?:/i.test(c) ? 'link' : /^\+/.test(c) ? 'phone' : 'email';
+
+// ---------------------------------------------------------------- Today
+VIEWS.today = async () => {
+  const p = product();
+  const [st, q, r, pl, ap] = await Promise.all([
+    api('stats', { productId: p.id }), api('queue.list', { productId: p.id }), api('replies.list', { productId: p.id }), api('prospects.list', { productId: p.id, limit: 1 }),
+    api('autopilot.status'), api('senders.status').then(x => { S.senders = x.senders; }),
+  ]);
+  const a = ap.products[p.id] || {};
+  const c = pl.counts, drafts = q.messages.filter(m => m.status === 'draft').length, approved = q.messages.length - drafts;
+  const mySenders = S.senders.filter(s => s.product_id === p.id);
+  const missing = [];
+  if (!p.from_name || !p.postal_address) missing.push(`your name and postal address on <a href="#" data-go="products">Apps</a>`);
+  if (!mySenders.length) missing.push(`a sending inbox in <a href="#" data-go="settings">Settings</a>`);
+  if (mySenders.some(s => s.mode !== 'browser') && !ap.serverGmail) missing.push(`the Google service account (<code>GOOGLE_SA_EMAIL</code> and <code>GOOGLE_SA_KEY</code>) in Cloudflare`);
+  $('#view').innerHTML = `
+    ${p.paused ? `<div class="note bad"><b>Sending is paused.</b> ${esc(p.paused_reason || '')} <button class="btn small" id="resume">Resume sending</button></div>` : ''}
+    ${missing.length ? `<div class="note warn">Before ${esc(p.name)} can send, add ${missing.join(' and ')}.</div>` : ''}
+    <div class="card">
+      <div class="row"><div class="grow-text" style="flex:1">
+        <h2>Autopilot: ${a.on ? '<span class="pill good">On</span>' : a.mode === 'off' ? '<span class="pill">Off</span>' : '<span class="pill warn">Learning</span>'}</h2>
+        <p class="sub" style="margin:0">${a.on
+          ? `Finding, writing, sending and following up on its own. Drafts the checker scores 8+ send without you; the rest wait in the queue.`
+          : a.mode === 'off' ? 'Every email waits for your approval.'
+          : `You've approved ${a.approvedByYou} of ${a.needed} first emails${a.editRate != null ? `, editing ${a.editRate}% of recent ones` : ''}. It switches on by itself after ${a.needed}, once you're editing fewer than 15%.`}</p></div>
+        <select id="apMode" style="width:auto"><option value="auto">Switch on when ready</option><option value="on">Always on</option><option value="off">Off</option></select>
+      </div>
+      <div class="row" style="margin-top:12px"><span class="small muted" style="flex:1">It runs every 10 minutes on its own${ap.digestTo ? ' and emails you a summary at 9am' : ''}. Sends go out on weekdays, 8am to 5pm US Central.</span>
+        <button class="btn small" data-run="autopilot.research">Write now</button><button class="btn small" data-run="autopilot.send">Send now</button><button class="btn small" data-run="autopilot.replies">Check replies now</button></div>
+      <div id="apLog" class="log hide" style="margin-top:10px"></div>
+    </div>
+    <div class="grid3">
+      <div class="stat"><b>${drafts}</b><span>drafts to read</span></div>
+      <div class="stat"><b>${approved}</b><span>approved, waiting to send</span></div>
+      <div class="stat"><b>${r.replies.length}</b><span>replies to answer</span></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>What needs you</h2>
+      <p class="sub">Everything else runs on its own.</p>
+      <table>
+        <tr><td>Answer replies <span class="muted small">(answers are drafted for you)</span></td><td class="num"><button class="btn small primary" data-go="replies">Open replies (${r.replies.length})</button></td></tr>
+        ${p.radar?.on ? `<tr><td>Post replies to people asking for help <span class="muted small">(drafted for you; you post them)</span></td><td class="num"><button class="btn small" data-go="conversations">Open Conversations</button></td></tr>` : ''}
+        <tr><td>${a.on ? `Drafts the checker scored under 8 <span class="muted small">(optional: approve, fix or drop)</span>` : `Read and approve drafts <span class="muted small">(this is how it learns your voice)</span>`}</td><td class="num"><button class="btn small" data-go="queue">Open queue (${drafts})</button></td></tr>
+        ${mySenders.some(s => s.mode === 'browser') ? `<tr><td>Send from your browser inboxes <span class="muted small">(keep the tab open)</span></td><td class="num"><button class="btn small" data-go="send">Open sending</button></td></tr>` : ''}
+      </table>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>People</h2>
+        <table>
+          ${[['new', 'Waiting for a website check'], ['scanned', 'Ready to write to'], ['drafted', 'Email drafted'], ['contacted', 'In sequence'], ['replied', 'Replied'], ['interested', 'Interested'], ['signed_up', 'Signed up'], ['won', 'Customers'], ['rest', 'Resting (not now)'], ['skipped', 'Skipped']]
+            .map(([k, l]) => `<tr><td>${l}</td><td class="num">${c[k] || 0}</td></tr>`).join('')}
+        </table>
+      </div>
+      <div class="card"><h2>Sent today</h2>
+        ${mySenders.length ? `<table>${mySenders.map(s => `<tr><td>${esc(s.email)}${s.segment ? ` <span class="pill">${esc(s.segment)}</span>` : ''}</td><td class="num">${s.plan?.warming ? `<span class="pill warn">warming, day ${s.plan.day + 1}</span>` : `${st.sentToday[s.email] || 0} of ${s.plan ? s.plan.coldCap : s.daily_cap}`}</td></tr>`).join('')}</table>` : '<p class="muted">No inbox set up yet.</p>'}
+        <h3>So far</h3>
+        <table>
+          <tr><td>People emailed</td><td class="num">${st.totals.people || 0}</td></tr>
+          <tr><td>Replied</td><td class="num">${st.totals.replied || 0}</td></tr>
+          <tr><td>Interested or asking</td><td class="num">${st.totals.positive || 0}</td></tr>
+          <tr><td>Bought</td><td class="num">${st.totals.won || 0}</td></tr>
+        </table>
+      </div>
+    </div>`;
+  wireGo();
+  const rb = $('#resume'); if (rb) rb.onclick = async () => { await api('products.resume', { id: p.id }); await reloadProducts(); go('today'); };
+  $('#apMode').value = a.mode || 'auto';
+  $('#apMode').onchange = async e => { await api('autopilot.mode', { productId: p.id, mode: e.target.value }); go('today'); };
+  $('#view').querySelectorAll('[data-run]').forEach(b => b.onclick = async () => {
+    const log = $('#apLog'); log.classList.remove('hide'); b.disabled = true;
+    try { const r = await api(b.dataset.run); log.textContent = (r.log || []).join('\n') || 'Nothing to do right now.'; }
+    catch (e) { log.textContent = 'Error: ' + e.message; }
+    b.disabled = false;
+  });
+};
+function wireGo() { $('#view').querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.go === 'products') S.app = S.product; go(a.dataset.go); }); }
+async function reloadProducts() { S.setup = await api('setup.status'); S.products = S.setup.products; S.senders = S.setup.senders; renderProductSeg(); }
+
+// ---------------------------------------------------------------- Find
+VIEWS.find = async () => {
+  const p = product();
+  const segOpts = (p.segments || []).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  const isRegistry = p.id === 'keephoa';
+  const left = (await api('prospects.list', { productId: p.id, limit: 1 })).counts.new || 0;
+  $('#view').innerHTML = `
+    <div class="card">
+      <h2>1. Who to look for</h2>
+      <label>Segment</label><select id="fSeg">${segOpts}</select>
+      ${isRegistry ? `
+        <div class="note" style="margin-top:12px"><b>Found on their own:</b> only addresses that look like a volunteer's (Gmail, Yahoo and the like) are kept; management companies are skipped.
+          <div id="srcStatus" class="small" style="margin-top:6px">Checking…</div>
+          <div class="row" style="margin-top:8px"><button class="btn small" id="vaNow">Refresh Virginia now</button></div></div>
+        <p class="sub" style="margin-top:12px">Another state's file? Download it, read its terms of use, then import it below.</p>
+      ` : `
+        <div class="grid2">
+          <div><label>Business types <small>one per line</small></label><textarea id="fTypes" placeholder="${p.id === 'pdfmacro' ? 'family law attorney\ndivorce lawyer' : 'plumber\nhvac contractor\nelectrician'}">${esc(store.get('types.' + p.id, ''))}</textarea></div>
+          <div><label>Cities <small>one per line, with state</small></label><textarea id="fCities" placeholder="Austin, TX\nDenver, CO">${esc(store.get('cities.' + p.id, ''))}</textarea></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="fQueries">Download queries.txt</button><span class="muted small" id="fQn"></span></div>
+        <div class="note" style="margin-top:14px"><b>Nightly, on its own:</b> <button class="btn small" id="fPlan">Add these to the nightly plan</button>
+          <span class="small muted">The scraper on your computer runs these searches at night, only while ${esc(p.name)} has fewer than 150 people ready, and never repeats a search within 90 days.</span>
+          <div id="fPlanList" class="small" style="margin-top:8px"></div></div>
+        <h3>2. Or run the scraper by hand</h3>
+        <p class="small">Put <code>queries.txt</code> in the <code>scraper</code> folder that came with this app, then run <code>run-scraper.ps1</code> (Windows) or <code>run-scraper.sh</code> (Mac). It needs Docker Desktop running. Results land in <code>scraper/gmaps-output</code>.</p>
+        <p class="small muted">The scraper collects public Google Maps listings, which Google's terms don't allow. The risk is Google blocking your connection for a while. Keep runs small: one segment, a few cities.</p>
+      `}
+    </div>
+    <div class="card">
+      <h2>${isRegistry ? '2' : '3'}. Import the ${isRegistry ? 'registry file' : 'results'}</h2>
+      <p class="sub">${isRegistry ? 'CSV or tab-delimited. You\'ll match its columns below.' : 'Pick the results CSV. Chains, listings without a website, non-US places, junk emails and anyone on your do-not-contact list are dropped.'}</p>
+      <input type="file" id="fFile" accept=".csv,.txt,.tsv,text/csv,text/plain">
+      <div id="fMap"></div>
+      <div id="fOut"></div>
+    </div>
+    ${isRegistry ? '' : `<div class="card">
+      <h2>4. Read their websites</h2>
+      <p class="sub">Loads each home page once, notes chat, booking and click-to-call, keeps a short extract the writer may quote, and scores everyone.</p>
+      <div class="row"><button class="btn primary" id="fScan" ${left ? '' : 'disabled'}>Read ${left} website${left === 1 ? '' : 's'}</button><button class="btn hide" id="fStop">Stop</button></div>
+      <div id="fScanLog" class="log hide" style="margin-top:10px"></div>
+    </div>`}`;
+  const seg = $('#fSeg'); seg.value = store.get('seg.' + p.id, seg.value); seg.onchange = () => store.set('seg.' + p.id, seg.value);
+  if (isRegistry) {
+    const showSrc = async () => {
+      const st = await api('source.status'), va = st.virginia || {}, tx = st.texas || {};
+      $('#srcStatus').innerHTML = `<b>Virginia</b>, every Monday: ${va.last_ok ? `last refreshed ${fmtDate(va.last_ok)}, ${va.volunteers} volunteer addresses out of ${va.total} associations` : 'not run yet'}${va.last_error ? ` <span class="pill warn">server blocked; your computer fetches it tonight</span>` : ''}<br>
+        <b>Texas</b>, nightly on your computer: ${tx.read ? `${tx.read} of about 17,400 certificates read, ${tx.volunteers} volunteers found` : 'not run yet (needs the nightly job and Docker)'}`;
+    };
+    showSrc().catch(e => { $('#srcStatus').textContent = e.message; });
+    $('#vaNow').onclick = async () => {
+      $('#vaNow').disabled = true;
+      try { const r = await api('source.virginia'); toast(`Virginia: ${r.added} new volunteers added.`); }
+      catch (e) { toast(e.message, 6000); }
+      $('#vaNow').disabled = false; showSrc();
+    };
+  }
+
+  if (!isRegistry) {
+    const loadPlan = async () => {
+      const r = await api('scrape.plan.list', { productId: p.id });
+      const el = $('#fPlanList');
+      if (!r.rows.length) { el.textContent = 'No nightly searches yet.'; return; }
+      const due = r.rows.filter(x => !x.last_run_at).length;
+      el.innerHTML = `<details><summary>${r.rows.length} searches in the plan, ${due} not run yet</summary><table>${r.rows.map(x => `<tr><td>${esc(x.query)}</td><td class="muted">${esc(x.segment || '')}</td><td class="muted">${x.last_run_at ? 'ran ' + fmtDate(x.last_run_at) : 'not yet'}</td><td class="num"><button class="btn small danger" data-del="${x.id}">Remove</button></td></tr>`).join('')}</table></details>`;
+      el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { await api('scrape.plan.remove', { id: b.dataset.del }); loadPlan(); });
+    };
+    loadPlan();
+    $('#fPlan').onclick = async () => {
+      const types = $('#fTypes').value.split('\n'), cities = $('#fCities').value.split('\n');
+      store.set('types.' + p.id, $('#fTypes').value); store.set('cities.' + p.id, $('#fCities').value);
+      try { const r = await api('scrape.plan.save', { productId: p.id, segment: $('#fSeg').value, types, cities }); toast(`${r.added} searches added${r.total > r.added ? ` (${r.total - r.added} were already in the plan)` : ''}.`); loadPlan(); }
+      catch (e) { toast(e.message); }
+    };
+    $('#fQueries').onclick = () => {
+      const types = $('#fTypes').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const cities = $('#fCities').value.split('\n').map(s => s.trim()).filter(Boolean);
+      store.set('types.' + p.id, $('#fTypes').value); store.set('cities.' + p.id, $('#fCities').value);
+      if (!types.length || !cities.length) return toast('Add at least one business type and one city.');
+      const lines = []; for (const c of cities) for (const t of types) lines.push(`${t} in ${c}`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/plain' })); a.download = 'queries.txt'; a.click();
+      $('#fQn').textContent = `${lines.length} searches`;
+    };
+    let stop = false;
+    $('#fScan').onclick = async () => {
+      stop = false; $('#fScan').disabled = true; $('#fStop').classList.remove('hide');
+      const log = $('#fScanLog'); log.classList.remove('hide'); log.textContent = '';
+      try {
+        while (!stop) {
+          const r = await api('prospects.scan', { productId: p.id });
+          r.scanned.forEach(s => log.textContent += `${s.name}: score ${s.score}${s.error ? ' (site: ' + s.error + ')' : ''}\n`);
+          log.scrollTop = log.scrollHeight;
+          $('#fScan').textContent = `${r.left} left`;
+          if (!r.left || !r.scanned.length) break;
+        }
+        log.textContent += stop ? 'Stopped.\n' : 'All read. Head to the Queue to write drafts.\n';
+        if (!stop) $('#fScan').textContent = 'All read';
+      } catch (e) { log.textContent += 'Error: ' + e.message + '\n'; }
+      $('#fStop').classList.add('hide');
+    };
+    $('#fStop').onclick = () => { stop = true; };
+  }
+
+  $('#fFile').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const { head, rows } = parseCSV(await readFile(file));
+    if (!rows.length) return toast('That file has no rows.');
+    if (isRegistry) return registryMapping(p, head, rows, file.name);
+    if (!head.includes('title') || !head.includes('emails')) return $('#fOut').innerHTML = `<div class="note bad">This doesn't look like the scraper's CSV (no <code>title</code> and <code>emails</code> columns). Did the scraper run with <code>-email</code>?</div>`;
+    importRows(p, 'maps', rows, file.name);
+  };
+};
+
+const REG_FIELDS = [
+  ['name', 'Association name', /assoc|name|business|entity/i], ['email', 'Email', /e-?mail/i], ['city', 'City', /city/i], ['state', 'State', /^state|st$/i],
+  ['units', 'Units', /unit|lots|homes|doors/i], ['manager', 'Management company', /manag|mgmt/i], ['self_managed', 'Self-managed flag', /self/i],
+  ['county', 'County', /county/i], ['type', 'Community type', /type|kind/i], ['contact', 'Contact name', /agent|contact|officer|president/i], ['phone', 'Phone', /phone|tel/i],
+];
+function registryMapping(p, head, rows, fileName) {
+  const guess = re => head.find(h => re.test(h)) || '';
+  const opts = sel => `<option value="">(not in this file)</option>` + head.map(h => `<option ${h === sel ? 'selected' : ''}>${esc(h)}</option>`).join('');
+  $('#fMap').innerHTML = `
+    <p class="small" style="margin-top:12px"><b>${rows.length}</b> rows in <b>${esc(fileName)}</b>. Match the columns:</p>
+    <div class="grid3">${REG_FIELDS.map(([k, l, re]) => `<div><label>${l}</label><select data-k="${k}">${opts(guess(re))}</select></div>`).join('')}
+      <div><label>State if the file has none</label><input id="fState" maxlength="2" placeholder="CO"></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="fGo">Import ${rows.length} rows</button></div>`;
+  $('#fGo').onclick = () => {
+    const map = {}; $('#fMap').querySelectorAll('select[data-k]').forEach(s => { if (s.value) map[s.dataset.k] = s.value; });
+    if (!map.name || !map.email) return toast('Match at least the name and email columns.');
+    const mapped = rows.map(r => Object.fromEntries(Object.entries(map).map(([k, col]) => [k, r[col]])));
+    importRows(p, 'registry', mapped, fileName, $('#fState').value.trim().toUpperCase());
+  };
+}
+
+async function importRows(p, kind, rows, fileName, defaultState) {
+  const out = $('#fOut'); const segment = $('#fSeg').value;
+  let added = 0; const skipped = {};
+  out.innerHTML = `<div class="note">Importing… 0 of ${rows.length}</div>`;
+  try {
+    for (let i = 0; i < rows.length; i += 300) {
+      const r = await api('prospects.import', { productId: p.id, segment, kind, rows: rows.slice(i, i + 300), sourceFile: fileName, defaultState });
+      added += r.added; for (const [k, v] of Object.entries(r.skipped)) skipped[k] = (skipped[k] || 0) + v;
+      out.innerHTML = `<div class="note">Importing… ${Math.min(i + 300, rows.length)} of ${rows.length}</div>`;
+    }
+    out.innerHTML = `<div class="note good"><b>${added} people added.</b> ${kind === 'maps' ? 'Next: read their websites below.' : 'They\'re scored and ready. Head to the Queue to write drafts.'}</div>
+      ${Object.keys(skipped).length ? `<table><tr><th>Left out</th><th class="num">Rows</th></tr>${Object.entries(skipped).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v}</td></tr>`).join('')}</table>` : ''}`;
+    if (kind === 'maps') { const n = (await api('prospects.list', { productId: p.id, limit: 1 })).counts.new; const b = $('#fScan'); if (b) { b.disabled = !n; b.textContent = `Read ${n} websites`; } }
+  } catch (e) { out.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+}
+
+// ---------------------------------------------------------------- Prospects
+VIEWS.prospects = async () => {
+  const p = product();
+  const status = store.get('pstatus', 'scanned');
+  const r = await api('prospects.list', { productId: p.id, status, limit: 300 });
+  const tabs = [['scanned', 'Ready'], ['new', 'Not read yet'], ['drafted', 'Drafted'], ['contacted', 'In sequence'], ['replied,interested', 'Replied'], ['won', 'Customers'], ['rest', 'Resting'], ['skipped', 'Skipped'], ['done', 'Finished']];
+  const n = k => k.split(',').reduce((a, s) => a + (r.counts[s] || 0), 0);
+  $('#view').innerHTML = `
+    <div class="seg" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(([k, l]) => `<button data-s="${k}" class="${k === status ? 'on' : ''}">${l} (${n(k)})</button>`).join('')}</div>
+    <div class="card">
+      ${status === 'scanned' ? `<p class="sub">Sorted by score. Only people at or above the minimum score of ${p.rules?.min_score ?? 0} get emails. <button class="btn small" id="rescore">Rescore everyone</button></p>` : ''}
+      ${r.rows.length ? `<table><tr><th>Who</th><th>Score</th><th>Why</th><th></th></tr>
+        ${r.rows.map(x => `<tr data-id="${x.id}">
+          <td><b>${esc(x.name)}</b>${x.extra?.contact ? `<br><span class="small">${esc(x.extra.contact)}${x.extra.contact_title ? ', ' + esc(x.extra.contact_title) : ''}</span>` : ''}<br><span class="small">${esc(x.email)}</span>${x.extra?.email_guess ? ' <span class="pill warn" title="Guessed from the site; sent only if the check says the mailbox exists">guessed</span>' : ''}<br><span class="muted small">${esc([x.category, x.city, x.state].filter(Boolean).join(' · '))}</span>
+            ${x.website ? `<br><a class="small" href="${esc(x.website)}" target="_blank" rel="noopener noreferrer">${esc(x.website.replace(/^https?:\/\//, '').slice(0, 40))}</a>` : ''}</td>
+          <td class="num"><b>${x.score}</b></td>
+          <td class="small">${esc(x.score_why)}${x.skip_reason ? `<br><span class="pill warn">${esc(x.skip_reason)}</span>` : ''}${x.detail ? `<br><span class="muted">Detail used: ${esc(x.detail)}</span>` : ''}
+            ${x.next_due_at ? `<br><span class="muted">Next email due ${fmtDate(x.next_due_at)}</span>` : ''}${x.rest_until ? `<br><span class="muted">Check in after ${fmtDate(x.rest_until)}</span>` : ''}
+            ${x.extra?.test_call ? `<br><span class="pill">Test call: ${esc(x.extra.test_call)}</span>` : ''}</td>
+          <td class="num" style="white-space:nowrap">
+            ${['scanned', 'new'].includes(x.status) ? `<button class="btn small" data-a="skip">Skip</button>` : ''}
+            ${x.status === 'skipped' ? `<button class="btn small" data-a="unskip">Bring back</button>` : ''}
+            ${p.id === 'ringsparrow' && ['scanned', 'new'].includes(x.status) ? `<button class="btn small" data-a="call">Test call</button>` : ''}
+            ${['contacted', 'replied', 'interested', 'signed_up', 'rest', 'done'].includes(x.status) ? `<button class="btn small" data-a="won">Bought</button>` : ''}
+            <button class="btn small danger" data-a="block" title="Never email this address again">Block</button>
+          </td></tr>`).join('')}</table>` : '<div class="empty">Nobody here.</div>'}
+    </div>`;
+  $('#view').querySelectorAll('.seg button').forEach(b => b.onclick = () => { store.set('pstatus', b.dataset.s); go('prospects'); });
+  const rs = $('#rescore'); if (rs) rs.onclick = async () => { rs.disabled = true; let off = 0, more = true; while (more) { const x = await api('prospects.rescore', { productId: p.id, offset: off }); off += 200; more = x.more; } go('prospects'); };
+  $('#view').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+    const tr = b.closest('tr'), id = tr.dataset.id, x = r.rows.find(y => y.id === id), a = b.dataset.a;
+    try {
+      if (a === 'skip') await api('prospects.update', { id, patch: { status: 'skipped', skip_reason: 'skipped by you' } });
+      if (a === 'unskip') await api('prospects.update', { id, patch: { status: x.website && !x.signals?.chat && !Object.keys(x.signals || {}).length ? 'new' : 'scanned', skip_reason: null } });
+      if (a === 'call') {
+        const note = prompt('When did you call and what happened? For example: "Tue 7 Oct, 4:40pm CT, no answer, no text back". Leave empty to clear.', x.extra?.test_call || '');
+        if (note === null) return;
+        await api('prospects.update', { id, patch: { test_call: note.trim() } });
+      }
+      if (a === 'won') await api('prospect.won', { id });
+      if (a === 'block') { if (!confirm(`Never email ${x.email} again, from any product?`)) return; await api('suppress.add', { email: x.email, reason: 'blocked by you' }); }
+      go('prospects');
+    } catch (e) { toast(e.message); }
+  });
+};
+
+// ---------------------------------------------------------------- Queue
+VIEWS.queue = async () => {
+  const p = product();
+  const q = await api('queue.list', { productId: p.id });
+  const drafts = q.messages.filter(m => m.status === 'draft'), approved = q.messages.filter(m => m.status === 'approved');
+  $('#view').innerHTML = `
+    <div class="card">
+      <div class="row"><div class="grow-text" style="flex:1"><h2>Write drafts</h2><p class="sub" style="margin:0">Follow-ups that are due come first, then the highest scores. Each email is written, checked by a second pass, and rewritten once if it fails.</p></div>
+      <select id="qN" style="width:auto"><option>5</option><option selected>10</option><option>20</option><option>30</option></select>
+      <button class="btn primary" id="qWrite">Write drafts</button><button class="btn hide" id="qStop">Stop</button></div>
+      <div id="qLog" class="log hide" style="margin-top:10px"></div>
+    </div>
+    ${drafts.length > 1 ? `<div class="row" style="margin-bottom:12px"><span class="muted small">${drafts.length} drafts to read, ${approved.length} approved.</span><span style="flex:1"></span>
+      <button class="btn small" id="qAll" title="Only drafts the checker scored 8 or more">Approve all scored 8+</button></div>` : ''}
+    <div id="qList">${q.messages.length ? q.messages.map(m => mailCard(m)).join('') : '<div class="card empty">Nothing waiting. Write some drafts above.</div>'}</div>`;
+  let stop = false;
+  $('#qWrite').onclick = async () => {
+    stop = false; const n = +$('#qN').value; const log = $('#qLog'); log.classList.remove('hide'); log.textContent = '';
+    $('#qWrite').disabled = true; $('#qStop').classList.remove('hide');
+    let made = 0;
+    try {
+      for (let i = 0; i < n * 2 && made < n && !stop; i++) {
+        let r = await api('draft.next', { productId: p.id });
+        if (r.retry) { log.textContent += `${r.prospect}: rewriting (${r.feedback.slice(0, 2).join('; ')})\n`; r = await api('draft.next', { productId: p.id, prospectId: r.prospectId, feedback: r.feedback, attempt: 2 }); }
+        if (r.done) { log.textContent += r.reason + '\n'; break; }
+        if (r.drafted) { made++; log.textContent += `${r.prospect}: drafted\n`; }
+        else if (r.skipped) log.textContent += `${r.prospect}: skipped, ${r.skipped}\n`;
+        else if (r.dropped) log.textContent += `${r.prospect}: dropped after two tries (${r.dropped.slice(0, 2).join('; ')})\n`;
+        log.scrollTop = log.scrollHeight;
+      }
+    } catch (e) { log.textContent += 'Error: ' + e.message + '\n'; }
+    log.textContent += `${made} new draft${made === 1 ? '' : 's'}.\n`;
+    $('#qStop').classList.add('hide'); $('#qWrite').disabled = false;
+    if (made) setTimeout(() => go('queue'), 600);
+  };
+  $('#qStop').onclick = () => { stop = true; };
+  const all = $('#qAll'); if (all) all.onclick = async () => { const r = await api('queue.approveAll', { productId: p.id, minScore: 8 }); toast(`${r.approved} approved.`); go('queue'); };
+  wireMailCards(q.messages);
+  refreshBadges();
+};
+function mailCard(m) {
+  const x = m.prospect || {};
+  return `<div class="card mail-card" data-id="${m.id}">
+    <div class="who">
+      <b>${esc(x.name)}</b>${esc(x.email)}<br><span class="muted">${esc([x.city, x.state].filter(Boolean).join(', '))}${x.segment ? ' · ' + esc(x.segment) : ''}</span>
+      ${x.website ? `<br><a href="${esc(x.website)}" target="_blank" rel="noopener noreferrer">website</a>` : ''}
+      <p><span class="pill">Email ${m.step}</span> <span class="pill">${esc(m.angle || '')}</span> ${m.status === 'approved' ? '<span class="pill good">Approved</span>' : ''}</p>
+      <p class="small"><b>Score ${x.score}</b><br><span class="muted">${esc(x.score_why || '')}</span></p>
+      ${x.detail ? `<p class="small"><b>Detail used</b><br>${esc(x.detail)}</p>` : ''}
+      <p class="small"><b>Checker ${m.check_score}/10</b>${m.check_notes ? `<br><span class="muted">${esc(m.check_notes)}</span>` : ''}</p>
+      ${x.site_text ? `<details class="small"><summary>What their site says</summary><p class="muted" style="white-space:pre-wrap">${esc(x.site_text.slice(0, 900))}</p></details>` : ''}
+    </div>
+    <div>
+      <label>Subject</label><input data-f="subject" value="${esc(m.subject)}" ${m.step > 1 ? 'readonly title="Follow-ups reply in the same thread"' : ''}>
+      <label>Email</label><textarea class="mail" data-f="body">${esc(m.body)}</textarea>
+      <pre class="foot">${esc(m.footer)}</pre>
+      <div class="row" style="margin-top:10px">
+        ${m.status === 'draft' ? `<button class="btn primary" data-a="approve">Approve</button>` : `<button class="btn" data-a="unapprove">Back to draft</button>`}
+        <button class="btn" data-a="save">Save edits</button>
+        <button class="btn" data-a="redraft">Write again</button>
+        <span style="flex:1"></span>
+        <button class="btn danger" data-a="reject">${m.step === 1 ? "Don't email" : 'Stop here'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+function wireMailCards(msgs) {
+  document.querySelectorAll('.mail-card').forEach(card => card.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+    const id = card.dataset.id, a = b.dataset.a;
+    const subject = card.querySelector('[data-f=subject]').value, body = card.querySelector('[data-f=body]').value;
+    b.disabled = true;
+    try {
+      if (a === 'approve') await api('message.save', { id, subject, body, status: 'approved' });
+      if (a === 'unapprove') await api('message.save', { id, subject, body, status: 'draft' });
+      if (a === 'save') { await api('message.save', { id, subject, body }); toast('Saved.'); b.disabled = false; return; }
+      if (a === 'reject') await api('message.save', { id, status: 'rejected' });
+      if (a === 'redraft') {
+        const r = await api('message.redraft', { id });
+        let d = await api('draft.next', { productId: S.product, prospectId: r.prospectId });
+        if (d.retry) d = await api('draft.next', { productId: S.product, prospectId: r.prospectId, feedback: d.feedback, attempt: 2 });
+        toast(d.drafted ? 'Rewritten.' : d.skipped ? 'Skipped: ' + d.skipped : 'Dropped after two tries.');
+      }
+      go('queue');
+    } catch (e) { toast(e.message); b.disabled = false; }
+  }));
+}
+
+// ---------------------------------------------------------------- Gmail
+const SCOPES = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly';
+function connectInbox(email) {
+  return new Promise((ok, no) => {
+    if (!S.setup.googleClientId) return no(new Error('GOOGLE_CLIENT_ID is not set in Cloudflare.'));
+    if (!window.google?.accounts?.oauth2) return no(new Error('Google sign-in did not load. Check your connection and reload.'));
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: S.setup.googleClientId, scope: SCOPES, hint: email, prompt: '',
+      callback: async r => {
+        if (r.error) return no(new Error(r.error_description || r.error));
+        try {
+          const prof = await (await fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', { headers: { Authorization: 'Bearer ' + r.access_token } })).json();
+          if (!prof.emailAddress || prof.emailAddress.toLowerCase() !== email) return no(new Error(`You signed in as ${prof.emailAddress || 'another account'}, not ${email}.`));
+          S.tokens[email] = { token: r.access_token, until: Date.now() + (r.expires_in - 120) * 1000 };
+          ok();
+        } catch (e) { no(e); }
+      },
+      error_callback: e => no(new Error(e.message || 'Google sign-in was closed')),
+    });
+    client.requestAccessToken();
+  });
+}
+const tokenFor = email => { const t = S.tokens[email]; return t && t.until > Date.now() ? t.token : null; };
+async function gmail(email, path, opts = {}) {
+  const tok = tokenFor(email); if (!tok) throw new Error(`Reconnect ${email} (Google sign-in lasts an hour).`);
+  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, { ...opts, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error?.message || 'Gmail error ' + res.status);
+  return data;
+}
+const b64url = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const encWord = s => /^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + btoa(unescape(encodeURIComponent(s))) + '?=';
+function buildMime({ from, fromName, to, subject, body, inReplyTo, messageId }) {
+  const h = [
+    `From: ${encWord(fromName)} <${from}>`, `To: ${to}`, `Subject: ${encWord(subject)}`,
+    `Message-ID: ${messageId}`, `Date: ${new Date().toUTCString()}`, 'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64',
+  ];
+  if (inReplyTo) h.push(`In-Reply-To: ${inReplyTo}`, `References: ${inReplyTo}`);
+  const b = btoa(unescape(encodeURIComponent(body.replace(/\r?\n/g, '\r\n')))).replace(/.{76}/g, '$&\r\n');
+  return b64url(h.join('\r\n') + '\r\n\r\n' + b);
+}
+async function sendViaGmail(sender, m) {
+  const messageId = `<${crypto.randomUUID()}@${sender.split('@')[1]}>`;
+  const raw = buildMime({ from: sender, fromName: m.fromName, to: m.to, subject: m.subject, body: m.body, inReplyTo: m.inReplyTo, messageId });
+  const sent = await gmail(sender, 'messages/send', { method: 'POST', body: JSON.stringify(m.threadId ? { raw, threadId: m.threadId } : { raw }) });
+  // Gmail can rewrite Message-ID; read back the real one so follow-ups thread for the recipient too.
+  let real = messageId;
+  try { const meta = await gmail(sender, `messages/${sent.id}?format=metadata&metadataHeaders=Message-ID`); real = (meta.payload?.headers || []).find(x => /^message-id$/i.test(x.name))?.value || messageId; } catch {}
+  return { gmailId: sent.id, threadId: sent.threadId, messageIdHeader: real };
+}
+
+// ---------------------------------------------------------------- Send
+VIEWS.send = async () => {
+  const p = product();
+  const mine = S.senders.filter(s => s.product_id === p.id);
+  const q = await api('queue.list', { productId: p.id });
+  const approved = q.messages.filter(m => m.status === 'approved').length;
+  $('#view').innerHTML = `
+    ${p.paused ? `<div class="note bad"><b>Paused.</b> ${esc(p.paused_reason || '')}</div>` : ''}
+    <div class="card">
+      <h2>${approved} approved email${approved === 1 ? '' : 's'} waiting</h2>
+      <p class="sub">Inboxes set to send <b>on their own</b> need nothing from you: the server spreads each day's cap across US business hours. Inboxes set to send <b>from this browser</b> send one email every 1 to 3 minutes while this tab is open.</p>
+      ${mine.length ? `<table>${mine.map(s => `<tr data-e="${esc(s.email)}">
+        <td><b>${esc(s.email)}</b>${s.segment ? ` <span class="pill">${esc(s.segment)} only</span>` : ''}<br><span class="muted small" data-st>${tokenFor(s.email) ? 'Connected' : 'Not connected'}</span></td>
+        <td class="num">cap ${s.daily_cap}/day</td>
+        <td class="num" style="white-space:nowrap">${s.mode !== 'browser' ? '<span class="pill good">Sends on its own</span>' : `<button class="btn small" data-a="connect">${tokenFor(s.email) ? 'Reconnect' : 'Connect'}</button>
+          <button class="btn small primary" data-a="start" ${S.sending[s.email] ? 'disabled' : ''}>Start sending</button>
+          <button class="btn small ${S.sending[s.email] ? '' : 'hide'}" data-a="stop">Stop</button>`}</td></tr>`).join('')}</table>`
+        : `<div class="note warn">No sending inbox for ${esc(p.name)} yet. Add one in <a href="#" data-go="settings">Settings</a>.</div>`}
+      <div id="sLog" class="log" style="margin-top:12px">${esc(S.sendLog || 'Nothing sent this session.')}</div>
+    </div>`;
+  wireGo();
+  $('#view').querySelectorAll('tr[data-e] button').forEach(b => b.onclick = async () => {
+    const email = b.closest('tr').dataset.e;
+    if (b.dataset.a === 'connect') { try { await connectInbox(email); toast('Connected ' + email); go('send'); } catch (e) { toast(e.message, 6000); } }
+    if (b.dataset.a === 'start') { if (!tokenFor(email)) { try { await connectInbox(email); } catch (e) { return toast(e.message, 6000); } } runSender(email); go('send'); }
+    if (b.dataset.a === 'stop') { S.sending[email] = false; go('send'); }
+  });
+};
+function slog(line) { S.sendLog = (S.sendLog || '') + `${new Date().toLocaleTimeString()}  ${line}\n`; const el = $('#sLog'); if (el) { el.textContent = S.sendLog; el.scrollTop = el.scrollHeight; } }
+async function runSender(email) {
+  if (S.sending[email]) return; S.sending[email] = true; slog(`${email}: started`);
+  while (S.sending[email]) {
+    let next;
+    try { next = await api('send.next', { sender: email }); } catch (e) { slog(`${email}: ${e.message}`); break; }
+    if (next.stop) { slog(`${email}: ${next.reason}`); break; }
+    const m = next.message;
+    if (!tokenFor(email)) { slog(`${email}: Google sign-in expired. Press Connect, then Start again.`); break; }
+    try {
+      const r = await sendViaGmail(email, m);
+      await api('send.done', { messageId: m.id, sender: email, ...r });
+      slog(`${email}: sent to ${m.prospect} <${m.to}> (${next.sentToday + 1}/${next.cap} today)`);
+    } catch (e) {
+      slog(`${email}: failed for ${m.to}: ${e.message}`);
+      await api('send.failed', { messageId: m.id, error: e.message }).catch(() => {});
+      if (/reconnect|invalid credentials|401/i.test(e.message)) break;
+    }
+    refreshBadges();
+    const gap = window.CE_TEST_GAP ?? (60000 + Math.random() * 120000);
+    slog(`${email}: next in ${Math.round(gap / 1000)}s`);
+    const until = Date.now() + gap;
+    while (S.sending[email] && Date.now() < until) await sleep(1000);
+  }
+  S.sending[email] = false; slog(`${email}: stopped`);
+  if (S.view === 'send') go('send');
+}
+window.addEventListener('beforeunload', e => { if (Object.values(S.sending).some(Boolean)) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------------------------------------------------------------- Replies
+function bodyText(payload) {
+  const dec = d => { try { return decodeURIComponent(escape(atob(d.replace(/-/g, '+').replace(/_/g, '/')))); } catch { return ''; } };
+  const walk = part => {
+    if (!part) return '';
+    if (part.mimeType === 'text/plain' && part.body?.data) return dec(part.body.data);
+    for (const c of part.parts || []) { const t = walk(c); if (t) return t; }
+    if (part.mimeType === 'text/html' && part.body?.data) return dec(part.body.data).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ');
+    return '';
+  };
+  return walk(payload);
+}
+const stripQuoted = t => t.split(/\r?\n(On .{5,200}wrote:|-{2,} ?Original Message|From: .+\r?\nSent: )/)[0].split('\n').filter(l => !l.startsWith('>')).join('\n').trim();
+const header = (msg, name) => (msg.payload?.headers || []).find(h => h.name.toLowerCase() === name.toLowerCase())?.value || '';
+
+async function checkReplies(log) {
+  let found = 0;
+  for (const s of S.senders.filter(x => x.mode === 'browser')) {
+    if (!tokenFor(s.email)) { log(`${s.email}: not connected, skipped`); continue; }
+    const w = await api('replies.watch', { sender: s.email });
+    const known = new Set(w.knownIds);
+    log(`${s.email}: checking ${w.threads.length} conversations`);
+    for (const t of w.threads) {
+      let thread;
+      try { thread = await gmail(s.email, `threads/${t.thread_id}?format=full`); } catch (e) { log(`  ${t.name}: ${e.message}`); continue; }
+      for (const msg of thread.messages || []) {
+        if (known.has(msg.id)) continue;
+        const from = header(msg, 'From');
+        if (from.toLowerCase().includes(s.email)) continue; // ours
+        const r = await api('replies.add', { prospectId: t.id, gmailId: msg.id, from, subject: header(msg, 'Subject'), body: stripQuoted(bodyText(msg.payload)) || msg.snippet || '', date: Number(msg.internalDate) || null });
+        if (!r.duplicate) { found++; log(`  ${t.name}: ${r.reply.label}${r.brake ? '. SENDING PAUSED: ' + r.brake : ''}`); }
+      }
+    }
+  }
+  return found;
+}
+
+const LABELS = { interested: ['Interested', 'good'], question: ['Question', 'good'], not_now: ['Not now', ''], unsubscribe: ['Opted out', 'warn'], wrong_person: ['Wrong person', ''], bounce: ['Bounced', 'bad'], auto_reply: ['Auto-reply', ''], angry: ['Complaint', 'bad'] };
+VIEWS.replies = async () => {
+  const p = product();
+  const all = store.get('rall', false);
+  const r = await api('replies.list', { productId: p.id, all });
+  $('#view').innerHTML = `
+    <div class="card"><div class="row"><div class="grow-text" style="flex:1"><h2>Check for replies</h2><p class="sub" style="margin:0">Replies are checked on their own every 10 minutes, and you get an email for anyone interested. Opt-outs and bounces go on the do-not-contact list automatically.</p></div>
+      <button class="btn primary" id="rCheck">Check now</button></div><div id="rLog" class="log hide" style="margin-top:10px"></div></div>
+    <div class="row" style="margin-bottom:10px"><label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="rAll" style="width:auto" ${all ? 'checked' : ''}> Show answered ones too</label></div>
+    ${r.replies.length ? r.replies.map(x => `<div class="card" data-id="${x.id}">
+      <div class="row"><b style="flex:1">${esc(x.prospect?.name || x.from_addr)}</b><span class="pill ${LABELS[x.label]?.[1] || ''}">${LABELS[x.label]?.[0] || esc(x.label)}</span><span class="muted small">${fmtTime(x.received_at)}</span></div>
+      <p class="small muted" style="margin:2px 0 8px">${esc(x.from_addr)}</p>
+      <div style="white-space:pre-wrap;background:var(--soft);border-radius:4px;padding:12px">${esc(x.body)}</div>
+      ${x.handled ? (x.answer ? `<p class="small muted">Answered: ${esc(x.answer)}</p>` : '') : `
+        ${['interested', 'question', 'wrong_person'].includes(x.label) ? `<label>Your answer <small>drafted for you, edit freely</small></label><textarea class="mail" data-f="answer">${esc(x.answer || '')}</textarea>` : ''}
+        <div class="row" style="margin-top:10px">
+          ${['interested', 'question', 'wrong_person'].includes(x.label) ? `<button class="btn primary" data-a="send">Send answer</button>` : ''}
+          <button class="btn" data-a="done">Done</button>
+          <button class="btn" data-a="won">They bought</button>
+          ${x.label !== 'unsubscribe' ? `<button class="btn danger" data-a="block">Don't email again</button>` : ''}
+        </div>`}
+    </div>`).join('') : '<div class="card empty">No replies waiting.</div>'}`;
+  $('#rAll').onchange = e => { store.set('rall', e.target.checked); go('replies'); };
+  $('#rCheck').onclick = async () => {
+    const log = $('#rLog'); log.classList.remove('hide'); log.textContent = '';
+    const L = s => { log.textContent += s + '\n'; log.scrollTop = log.scrollHeight; };
+    $('#rCheck').disabled = true;
+    try {
+      const srv = await api('autopilot.replies'); (srv.log || []).forEach(L);
+      const n = (srv.log || []).length + (S.senders.some(x => x.mode === 'browser') ? await checkReplies(L) : 0);
+      L(`${n} new repl${n === 1 ? 'y' : 'ies'}.`); if (n) setTimeout(() => go('replies'), 900);
+    }
+    catch (e) { L('Error: ' + e.message); }
+    $('#rCheck').disabled = false; await reloadProducts(); refreshBadges();
+  };
+  $('#view').querySelectorAll('.card[data-id] button[data-a]').forEach(b => b.onclick = async () => {
+    const card = b.closest('.card'), x = r.replies.find(y => y.id === card.dataset.id), a = b.dataset.a;
+    b.disabled = true;
+    try {
+      if (a === 'send') {
+        const answer = card.querySelector('[data-f=answer]').value.trim(); if (!answer) throw new Error('Write an answer first.');
+        const sender = x.prospect?.sender;
+        if (!sender) throw new Error('No sending inbox recorded for this person.');
+        if ((S.senders.find(z => z.email === sender) || {}).mode !== 'browser') {
+          await api('reply.send', { id: x.id, answer }); toast('Sent.'); go('replies'); refreshBadges(); return;
+        }
+        if (!tokenFor(sender)) await connectInbox(sender);
+        const meta = await gmail(sender, `messages/${x.gmail_id}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=Subject`);
+        const subj = header(meta, 'Subject') || x.subject || '';
+        const prod = S.products.find(pp => pp.id === x.product_id) || p;
+        await sendViaGmail(sender, { to: x.prospect.email, subject: /^re:/i.test(subj) ? subj : 'Re: ' + subj, body: answer + `\n\n${prod.from_name}`, inReplyTo: header(meta, 'Message-ID'), threadId: meta.threadId, fromName: prod.from_name });
+        await api('reply.done', { id: x.id, answer });
+        toast('Sent.');
+      }
+      if (a === 'done') await api('reply.done', { id: x.id });
+      if (a === 'won') { await api('prospect.won', { id: x.prospect_id }); await api('reply.done', { id: x.id }); toast('Marked as a customer.'); }
+      if (a === 'block') { await api('suppress.add', { email: x.prospect?.email || x.from_addr, reason: 'blocked by you' }); await api('reply.done', { id: x.id }); }
+      go('replies'); refreshBadges();
+    } catch (e) { toast(e.message, 6000); b.disabled = false; }
+  });
+};
+
+// ---------------------------------------------------------------- Conversations
+const PLATFORM = { reddit: 'Reddit', forums: 'Forums', x: 'X', linkedin: 'LinkedIn', hn: 'Hacker News', bluesky: 'Bluesky' };
+const SKIP_REASONS = ['Not relevant', 'Too old', 'A company or self-promo', 'Wrong audience', 'Already handled'];
+const finalText = r => String(r.draft || '').replace(/\{\{LINK\}\}/g, r.link).replace(/[ \t]+\n/g, '\n').trim();
+function replyUrl(r) {
+  if (r.platform === 'x') { const id = (r.url.match(/status\/(\d+)/) || [])[1]; if (id) return `https://x.com/intent/tweet?in_reply_to=${id}&text=${encodeURIComponent(finalText(r))}`; }
+  return r.url;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch { return false; }
+}
+const ago = d => { if (!d) return ''; const h = (Date.now() - Date.parse(d)) / 3600000; return h < 1 ? 'just now' : h < 24 ? `${Math.round(h)}h ago` : `${Math.round(h / 24)}d ago`; };
+
+VIEWS.conversations = async () => {
+  const p = product();
+  const tab = store.get('ctab', 'new');
+  const [q, st] = await Promise.all([api('radar.queue', { productId: p.id, status: tab }), api('radar.status')]);
+  const rd = p.radar || {};
+  const on = Object.entries(rd.sources || {}).filter(([, v]) => v).map(([k]) => PLATFORM[k]);
+  const caps = Object.entries(q.sentToday).filter(([, n]) => n > 0);
+  $('#view').innerHTML = `
+    ${!st.xai ? `<div class="note"><b>Automatic search is not connected yet.</b> It needs a Grok key. Until then, look yourself with the links below.</div>` : ''}
+    ${st.xai && !rd.on ? `<div class="note">This search is off for ${esc(p.name)}. Turn it on under <a href="#" data-go="products">Apps</a>.</div>` : ''}
+    ${(rd.subreddits || []).length || (rd.keywords || []).length ? `<div class="card"><h2>Look yourself, free</h2><p class="sub">Newest posts first. Answer the question properly, and don't post links.</p>
+      ${(rd.subreddits || []).length ? `<h3>Reddit</h3><div class="links">${rd.subreddits.map(x => `<a class="btn small" target="_blank" rel="noopener noreferrer" href="https://www.reddit.com/r/${encodeURIComponent(x)}/new/">r/${esc(x)}</a>`).join('')}</div>` : ''}
+      ${(rd.keywords || []).length ? `<h3>X</h3><div class="links">${rd.keywords.slice(0, 6).map(k => `<a class="btn small" target="_blank" rel="noopener noreferrer" href="https://x.com/search?q=${encodeURIComponent(k)}&f=live">${esc(k)}</a>`).join('')}</div>` : ''}</div>` : ''}
+    <div class="${st.xai ? '' : 'hide'}"><div class="card">
+      <div class="row"><div class="grow-text" style="flex:1"><h2>People asking for help</h2>
+        <p class="sub" style="margin:0">${rd.on ? `Looking on ${on.join(', ') || 'no sites yet'}${S.setup?.automation?.on ? ` every ${st.settings.scanEveryHours} hours` : ' when you press Look now'}. ` : ''}Each one comes with a reply drafted from your product file. You post it yourself, so your accounts stay safe.</p></div>
+        <button class="btn primary" id="cScan" ${st.scan.running || !st.xai ? 'disabled' : ''}>${st.scan.running ? 'Looking…' : 'Look now'}</button></div>
+      ${rd.lastScanAt ? `<p class="small muted" style="margin:8px 0 0">Last looked ${ago(rd.lastScanAt)}: ${esc(rd.lastScanSummary || '')}</p>` : ''}
+      <div id="cLog" class="log ${st.scan.running || st.scan.error ? '' : 'hide'}" style="margin-top:10px">${esc((st.scan.log || []).join('\n'))}${st.scan.error ? '\nError: ' + esc(st.scan.error) : ''}</div>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <div class="seg">${[['new', 'To reply'], ['sent', 'Replied'], ['skipped', 'Skipped']].map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l} (${q.counts[k] || 0})</button>`).join('')}</div>
+      <span style="flex:1"></span>${caps.map(([k, n]) => `<span class="pill ${n >= q.dailyCap ? 'warn' : ''}">${PLATFORM[k]} ${n}/${q.dailyCap} today</span>`).join(' ')}
+    </div>
+    <div id="cList">${q.rows.length ? q.rows.map(r => convCard(r, tab, (q.sentToday[r.platform] || 0) >= q.dailyCap)).join('') : `<div class="card empty">${tab === 'new' ? 'Nobody waiting. New conversations appear after each look.' : 'Nothing here yet.'}</div>`}</div></div>`;
+  wireGo();
+  $('#view').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { store.set('ctab', b.dataset.t); go('conversations'); });
+  $('#cScan').onclick = () => startLook(p);
+  if (st.scan.running) pollLook();
+  wireConvCards(q.rows);
+};
+
+function convCard(r, tab, overCap) {
+  const lim = r.platform === 'x' || r.platform === 'bluesky' ? 280 : 0;
+  const len = finalText(r).length;
+  return `<div class="card" data-id="${r.id}">
+    <div class="row"><span class="pill ${r.score >= 85 ? 'good' : r.score >= 70 ? 'warn' : ''}">${r.score}</span><b>${PLATFORM[r.platform]}</b><span class="muted small">@${esc(r.author)}${r.posted_at ? ' · ' + esc(r.posted_at) : ''}</span>
+      <span style="flex:1"></span><a class="small" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open post</a></div>
+    <p class="small muted" style="margin:8px 0 4px">${esc(r.reason)}</p>
+    <div style="white-space:pre-wrap;background:var(--soft);border-radius:4px;padding:12px">${esc(r.text)}</div>
+    ${tab === 'new' ? `
+      <label>Your reply <small>${r.draft.includes('{{LINK}}') ? '{{LINK}} becomes your tracked link' : 'No link: help only'}${lim ? ` · <span data-len>${len}</span>/${lim}` : ''}</small></label>
+      <textarea class="mail" data-f="draft" style="min-height:120px">${esc(r.draft)}</textarea>
+      ${overCap ? `<p class="small" style="color:var(--warn)">You've hit today's ${PLATFORM[r.platform]} limit. More replies today can look spammy; this one can wait.</p>` : ''}
+      <div class="row" style="margin-top:10px" data-mode="idle">
+        <button class="btn primary" data-a="reply">${r.platform === 'x' ? 'Reply on X' : 'Copy and open the post'}</button>
+        <button class="btn" data-a="redraft">Write again</button>
+        <span style="flex:1"></span><button class="btn" data-a="skip">Skip</button>
+      </div>
+      <div class="row hide" style="margin-top:10px" data-mode="confirm"><span>Did you post it?</span><button class="btn primary" data-a="sent">Yes, posted</button><button class="btn" data-a="back">Not yet</button></div>
+      <div class="row hide" style="margin-top:10px" data-mode="skip">${SKIP_REASONS.map(x => `<button class="btn small" data-a="skipwhy" data-why="${esc(x)}">${esc(x)}</button>`).join('')}<button class="btn small" data-a="back">Cancel</button></div>
+      <div class="row hide" style="margin-top:10px" data-mode="redraft"><input data-f="note" placeholder="What to change, e.g. shorter, no link, more practical" style="flex:1"><button class="btn primary" data-a="redraftgo">Rewrite</button><button class="btn" data-a="back">Cancel</button></div>`
+    : `<p class="small" style="margin-top:10px">${tab === 'sent' ? `Posted ${ago(r.sent_at)} · <b>${r.clicks}</b> clicks · <b>${r.signups}</b> signups · <b>${r.purchases}</b> sales` : `Skipped: ${esc(r.skip_reason || '')}`}</p>
+       <details class="small"><summary>Your reply</summary><p style="white-space:pre-wrap">${esc(finalText(r))}</p></details>
+       ${tab === 'skipped' ? `<button class="btn small" data-a="unskip">Bring back</button>` : ''}`}
+  </div>`;
+}
+
+function wireConvCards(rows) {
+  document.querySelectorAll('#cList .card[data-id]').forEach(card => {
+    const r = rows.find(x => x.id === card.dataset.id);
+    const mode = m => card.querySelectorAll('[data-mode]').forEach(el => el.classList.toggle('hide', el.dataset.mode !== m));
+    const ta = card.querySelector('[data-f=draft]');
+    const cur = () => ({ ...r, draft: ta ? ta.value : r.draft });
+    if (ta) {
+      ta.oninput = () => { const l = card.querySelector('[data-len]'); if (l) l.textContent = finalText(cur()).length; };
+      ta.onchange = () => api('radar.update', { id: r.id, draft: ta.value }).catch(() => {});
+    }
+    card.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.a;
+      try {
+        if (a === 'reply') {
+          const ok = await copyText(finalText(cur()));
+          window.open(replyUrl(cur()), '_blank', 'noopener');
+          toast(r.platform === 'x' ? "Reply opened on X. It's also copied." : ok ? 'Reply copied. Paste it on the post.' : "Couldn't copy; select the text and copy it.");
+          if (ta && ta.value !== r.draft) await api('radar.update', { id: r.id, draft: ta.value });
+          mode('confirm');
+        }
+        if (a === 'back') mode('idle');
+        if (a === 'skip') mode('skip');
+        if (a === 'redraft') { mode('redraft'); card.querySelector('[data-f=note]').focus(); }
+        if (a === 'sent') { await api('radar.update', { id: r.id, status: 'sent', draft: ta ? ta.value : undefined }); toast('Marked as posted.'); go('conversations'); refreshBadges(); }
+        if (a === 'skipwhy') { await api('radar.update', { id: r.id, status: 'skipped', skipReason: b.dataset.why }); go('conversations'); refreshBadges(); }
+        if (a === 'unskip') { await api('radar.update', { id: r.id, status: 'new' }); go('conversations'); refreshBadges(); }
+        if (a === 'redraftgo') {
+          b.disabled = true; b.textContent = 'Rewriting…';
+          const out = await api('radar.redraft', { id: r.id, note: card.querySelector('[data-f=note]').value.trim() });
+          r.draft = out.row.draft; ta.value = out.row.draft; ta.oninput(); mode('idle');
+          b.disabled = false; b.textContent = 'Rewrite';
+        }
+      } catch (e) { toast(e.message, 6000); b.disabled = false; }
+    });
+  });
+}
+
+async function startLook(p) {
+  const btn = $('#cScan'); btn.disabled = true; btn.textContent = 'Looking…';
+  const log = $('#cLog'); log.classList.remove('hide'); log.textContent = 'Starting…';
+  try {
+    const r = await api('radar.scan', { productId: p.id });
+    if (r.started) return pollLook();
+    // One site at a time from this tab, so you can watch it.
+    const sites = Object.entries(p.radar?.sources || {}).filter(([, v]) => v).map(([k]) => k);
+    for (let i = 0; i < sites.length; i++) {
+      log.textContent += `\nLooking on ${PLATFORM[sites[i]]}…`;
+      const x = await api('radar.scanInline', { productId: p.id, platform: sites[i], first: i === 0, last: i === sites.length - 1 });
+      log.textContent += ` ${x.added} new`;
+    }
+    await reloadProducts(); go('conversations'); refreshBadges();
+  } catch (e) { log.textContent += '\nError: ' + e.message; btn.disabled = false; btn.textContent = 'Look now'; }
+}
+async function pollLook() {
+  clearTimeout(pollLook.t);
+  if (S.view !== 'conversations') return;
+  const st = await api('radar.status').catch(() => null);
+  const log = $('#cLog');
+  if (st && log) log.textContent = (st.scan.log || []).join('\n') || 'Starting…';
+  if (st && st.scan.running) { pollLook.t = setTimeout(pollLook, 4000); return; }
+  await reloadProducts(); if (S.view === 'conversations') go('conversations'); refreshBadges();
+}
+
+// ---------------------------------------------------------------- Results
+VIEWS.results = async () => {
+  const p = product();
+  const [st, cs] = await Promise.all([api('stats', { productId: p.id }), api('radar.stats', { productId: p.id })]);
+  const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '';
+  const PL = { reddit: 'Reddit', forums: 'Forums', x: 'X', linkedin: 'LinkedIn', hn: 'Hacker News', bluesky: 'Bluesky' };
+  const convCard = `<div class="card"><h2>Conversations</h2><p class="sub">Replies you posted yourself, and what they brought in. Clicks count real people only; signups and sales come from your product's webhook.</p>
+    ${Object.keys(cs.byPlatform).length ? `<table><tr><th></th><th class="num">Found</th><th class="num">Replied</th><th class="num">Clicks</th><th class="num">Signups</th><th class="num">Bought</th></tr>
+      ${Object.entries(cs.byPlatform).map(([k, v]) => `<tr><td>${PL[k] || esc(k)}</td><td class="num">${v.found}</td><td class="num">${v.sent}</td><td class="num">${v.clicks}</td><td class="num">${v.signups}</td><td class="num">${v.purchases}</td></tr>`).join('')}</table>` : '<p class="muted">No conversations yet.</p>'}
+    ${cs.best.length ? `<h3>Replies that worked</h3><table>${cs.best.map(b => `<tr><td class="small"><a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${PL[b.platform] || ''} · @${esc(b.author)}</a><br><span class="muted">${esc(String(b.draft || '').slice(0, 160))}</span></td><td class="num small">${b.clicks} clicks · ${b.signups} signups · ${b.purchases} sales</td></tr>`).join('')}</table>` : ''}</div>`;
+  const tbl = (title, g, note) => `<div class="card"><h2>${title}</h2>${note ? `<p class="sub">${note}</p>` : ''}
+    ${Object.keys(g).length ? `<table><tr><th></th><th class="num">People</th><th class="num">Clicked</th><th class="num">Replied</th><th class="num">Interested</th><th class="num">Signed up</th><th class="num">Bought</th><th class="num">Bounced</th></tr>
+    ${Object.entries(g).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.people}</td><td class="num">${v.clicked || 0} <span class="muted">${pct(v.clicked || 0, v.people)}</span></td><td class="num">${v.replied} <span class="muted">${pct(v.replied, v.people)}</span></td><td class="num">${v.positive} <span class="muted">${pct(v.positive, v.people)}</span></td><td class="num">${v.signedUp || 0}</td><td class="num">${v.won}</td><td class="num">${v.bounced} <span class="muted">${pct(v.bounced, v.people)}</span></td></tr>`).join('')}</table>` : '<p class="muted">Nothing sent yet.</p>'}</div>`;
+  const angleName = id => (p.angles || []).find(a => a.id === id)?.name || id;
+  const byAngle = Object.fromEntries(Object.entries(st.byAngle).map(([k, v]) => [angleName(k), v]));
+  const t = st.totals;
+  const bounce = t.people ? t.bounced / t.people : 0;
+  $('#view').innerHTML = `
+    <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+      <div class="stat"><b>${t.people || 0}</b><span>people emailed</span></div>
+      <div class="stat"><b>${t.clicked || 0}</b><span>clicked a link${st.tracking?.domain ? '' : ' (needs TRACK_DOMAIN)'}</span></div>
+      <div class="stat"><b>${t.signedUp || 0}</b><span>signed up</span></div>
+      <div class="stat"><b>${pct(t.positive || 0, t.people) || '0%'}</b><span>interested or asking (aim: 2%+)</span></div>
+      <div class="stat"><b>${t.won || 0}</b><span>customers</span></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Health</h2><table>
+      <tr><td>Bounce rate</td><td class="num">${pct(t.bounced || 0, t.people) || '0%'}</td><td>${bounce > 0.03 ? '<span class="pill bad">Over 3%: sending pauses</span>' : '<span class="pill good">Healthy</span>'}</td></tr>
+      <tr><td>Your edits to recent first emails</td><td class="num">${st.editRate == null ? '' : st.editRate + '%'}</td><td class="small muted">When this stays under about 10%, the writer has learned your voice.</td></tr>
+    </table></div>
+    ${tbl('By angle', byAngle, 'Every angle gets about 100 sends before the learner shifts toward the winner.')}
+    ${tbl('By segment', st.bySegment)}
+    ${tbl('By score', st.byScore, 'If high scores don\'t reply more than low ones, the scoring needs adjusting.')}
+    ${clickCard(st)}
+    ${convCard}`;
+};
+
+function clickCard(st) {
+  const steps = Object.entries(st.clicksByStep || {});
+  const when = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return `<div class="card"><h2>Link clicks</h2>
+    <p class="sub">${st.tracking?.domain ? `Links go through <b>${esc(st.tracking.domain)}</b>. Security scanners that open every link on arrival are ignored, so these are people.` : 'Clicks are not being counted yet: set <code>TRACK_DOMAIN</code> (see Settings). Signups and purchases are still credited through <code>?ref=</code>.'}
+    Someone who clicked but didn't reply is warm: a short personal note often works.</p>
+    ${steps.length ? `<p class="small">Clicks by email: ${steps.sort().map(([k, v]) => `after email ${esc(k)}: <b>${v}</b>`).join(' · ')}</p>` : ''}
+    ${st.clickers?.length ? `<table><tr><th>Person</th><th class="num">Clicks</th><th>First click</th><th></th></tr>${st.clickers.map(c => `<tr><td>${esc(c.name || '')}<br><span class="small muted">${esc(c.email)}</span></td><td class="num">${c.clicks}</td><td class="small">${when(c.first_click_at)}</td><td>${c.signed_up ? '<span class="pill good">Signed up</span>' : c.status === 'won' ? '<span class="pill good">Customer</span>' : c.replied ? '<span class="pill">Replied</span>' : '<span class="pill warn">No reply yet</span>'}</td></tr>`).join('')}</table>` : '<p class="muted">No clicks yet.</p>'}
+  </div>`;
+}
+
+// ---------------------------------------------------------------- Apps
+async function appList() {
+  const all = Object.fromEntries((await api('five.list')).all.map(o => [o.offer, o]));
+  const k = (n, l) => `<span class="k"><b>${n || 0}</b>${l}</span>`;
+  $('#view').innerHTML = `<p class="sub">${S.products.length} apps. The numbers count the emails you marked sent. Open an app to change its price or what may be said about it.</p>
+    <div class="apps">${byName().map(p => { const o = all[p.name] || {}; return `<button type="button" data-app="${esc(p.id)}"><span class="nm">${esc(p.name)}${p.paused ? ' <span class="pill warn">Paused</span>' : ''}</span>
+      <span class="by"><em>${esc(p.price)}</em>${esc(p.buyer)}</span>${k(o.sent, 'sent')}${k(o.replied, 'replied')}${k(o.yes, 'yes')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>`; }).join('')}</div>`;
+  $('#view').querySelectorAll('[data-app]').forEach(b => b.onclick = () => { S.app = b.dataset.app; setProduct(S.app); go('products'); scrollTo(0, 0); });
+}
+
+VIEWS.products = async () => {
+  if (!S.app) return appList();
+  const p = product();
+  const f = (k, l, help, rows) => `<label>${l} <small>${help || ''}</small></label><textarea data-k="${k}" style="min-height:${rows || 80}px">${esc(p[k] || '')}</textarea>`;
+  const rd = p.radar || {};
+  $('#title').textContent = p.name;
+  $('#view').innerHTML = `
+    <p style="margin:-10px 0 18px"><button class="btn small" id="appsBack">All apps</button></p>
+    ${p.paused ? `<div class="note bad"><b>Paused.</b> ${esc(p.paused_reason || '')} <button class="btn small" id="resume" style="margin-top:8px">Resume sending</button></div>` : ''}
+    <div class="card">
+      <h2>What's true about ${esc(p.name)}</h2>
+      <p class="sub">The writer may only say what's written here. Keep it true; never add a customer count or testimonial you can't show.</p>
+      <div class="grid2">
+        <div><label>Your name on emails</label><input data-k="from_name" value="${esc(p.from_name || '')}" placeholder="Raghav Shaligram"></div>
+        <div><label>Postal address <small>required in every email (CAN-SPAM)</small></label><input data-k="postal_address" value="${esc(p.postal_address || '')}" placeholder="PO Box 123, City, ST 00000"></div>
+      </div>
+      <label>Website</label><input data-k="site" value="${esc(p.site || '')}">
+      ${f('price', 'Price', 'exactly as on the site', 80)}
+      ${f('buyer', 'Who buys')}
+      ${f('pains', 'Their pains', 'one per line', 100)}
+      ${f('proof', 'What is true about the product', 'the only claims allowed, one per line', 120)}
+      ${f('offer', 'The offer')}
+      ${f('never_say', 'Never say', 'one rule per line', 100)}
+    </div>
+    <div class="card">
+      <h2>Angles, segments and rules</h2>
+      <p class="sub">Advanced. Angles are the hooks the learner tests; segments set the ask and landing page; rules set the sequence.</p>
+      <label>Angles</label><textarea class="mono" data-j="angles" style="min-height:140px">${esc(JSON.stringify(p.angles, null, 2))}</textarea>
+      <label>Segments</label><textarea class="mono" data-j="segments" style="min-height:140px">${esc(JSON.stringify(p.segments, null, 2))}</textarea>
+      <label>Rules <small>steps; gaps in days from the first email; word and link limits per email; minimum score</small></label><textarea class="mono" data-j="rules" style="min-height:140px">${esc(JSON.stringify(p.rules, null, 2))}</textarea>
+    </div>
+    <div class="card" id="radarCard">
+      <h2>Conversations</h2>
+      <p class="sub">Where to look for people asking for help, and what they'd type. Replies use the product file above, so they can't claim more than it does.</p>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-r="on" style="width:auto" ${rd.on ? 'checked' : ''}> Look for conversations for ${esc(p.name)}</label>
+      <label>Where to look</label>
+      <div class="row">${[['reddit', 'Reddit'], ['forums', 'Forums'], ['x', 'X'], ['linkedin', 'LinkedIn'], ['hn', 'Hacker News'], ['bluesky', 'Bluesky']].map(([k, l]) => `<label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" data-src="${k}" style="width:auto" ${rd.sources?.[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+      <div class="grid2">
+        <div><label>What they'd type <small>one phrase per line, in their words</small></label><textarea data-r="keywords" style="min-height:150px">${esc((rd.keywords || []).join('\n'))}</textarea></div>
+        <div><label>Subreddits <small>one per line, without r/</small></label><textarea data-r="subreddits" style="min-height:110px">${esc((rd.subreddits || []).join('\n'))}</textarea>
+          <label>Forum sites <small>up to 5 domains</small></label><textarea data-r="forumDomains" style="min-height:50px">${esc((rd.forumDomains || []).join('\n'))}</textarea></div>
+      </div>
+      <div class="grid2">
+        <div><label>What they use today <small>competitors and workarounds, one per line</small></label><textarea data-r="competitors" style="min-height:100px">${esc((rd.competitors || []).join('\n'))}</textarea></div>
+        <div><label>Your voice <small>paste 2 or 3 things you've written, so replies sound like you</small></label><textarea data-r="voice" style="min-height:100px">${esc(rd.voice || '')}</textarea></div>
+      </div>
+      ${rd.lastScanAt ? `<p class="small muted">Last looked ${fmtTime(rd.lastScanAt)}: ${esc(rd.lastScanSummary || '')}</p>` : ''}
+    </div>
+    <div class="row"><button class="btn primary" id="pSave">Save ${esc(p.name)}</button><span id="pMsg" class="muted small"></span></div>`;
+  $('#appsBack').onclick = () => { S.app = ''; go('products'); scrollTo(0, 0); };
+  const rb = $('#resume'); if (rb) rb.onclick = async () => { await api('products.resume', { id: p.id }); await reloadProducts(); go('products'); };
+  $('#pSave').onclick = async () => {
+    const out = { id: p.id };
+    try {
+      $('#view').querySelectorAll('[data-k]').forEach(el => out[el.dataset.k] = el.value.trim());
+      $('#view').querySelectorAll('[data-j]').forEach(el => { try { out[el.dataset.j] = JSON.parse(el.value); } catch { throw new Error(`${el.dataset.j} isn't valid JSON`); } });
+      const rc = $('#radarCard');
+      out.radar = { on: rc.querySelector('[data-r=on]').checked, sources: Object.fromEntries([...rc.querySelectorAll('[data-src]')].map(el => [el.dataset.src, el.checked])) };
+      for (const k of ['keywords', 'subreddits', 'forumDomains', 'competitors', 'voice']) out.radar[k] = rc.querySelector(`[data-r=${k}]`).value;
+      await api('products.save', { product: out });
+      await reloadProducts(); toast('Saved.');
+    } catch (e) { toast(e.message); }
+  };
+};
+
+// ---------------------------------------------------------------- Settings
+VIEWS.settings = async () => {
+  const s = S.setup;
+  const [sup, ss, rs] = await Promise.all([api('suppress.list'), api('senders.status'), api('radar.status')]);
+  S.senders = ss.senders;
+  const envRow = (k, help) => `<tr><td><code>${k}</code></td><td>${s.env?.[k] ? '<span class="pill good">Set</span>' : '<span class="pill bad">Missing</span>'}</td><td class="small muted">${help}</td></tr>`;
+  const rows = S.senders.length ? S.senders : [{ email: '', product_id: S.product, segment: '', daily_cap: 10 }];
+  $('#view').innerHTML = `
+    ${s.dbError ? `<div class="note bad">${esc(s.dbError)}</div>` : ''}
+    <div class="card"><h2>Automatic work</h2>
+      <p class="sub">Off: nothing is read, written or sent unless you press a button. On: the app writes emails and sends the approved ones from your sending inboxes, on weekdays in US business hours.</p>
+      <label style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoOn" style="width:auto" ${s.automation?.on ? 'checked' : ''}> Automatic work is on</label>
+      <label class="${s.automation?.on ? '' : 'hide'}" style="font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoWarm" style="width:auto" ${s.automation?.warmup ? 'checked' : ''}> <span>Let my sending inboxes email each other to warm up <small>(Google's rules discourage this)</small></span></label>
+    </div>
+    <span class="${s.automation?.on ? '' : 'hide'}">
+    <div class="card"><h2>Sending inboxes</h2>
+      <p class="sub">Google Workspace inboxes on your separate sending domains (never an app's own domain). Each belongs to one product, and optionally one segment. New inboxes warm up on their own for 14 days (they need a partner inbox on another domain), then cold email starts at 5 a day and rises by 2 every 3 days up to the maximum you set. 25 is a safe maximum.</p>
+      <table id="sTbl"><tr><th>Inbox</th><th>Product</th><th>Segment</th><th>Sends</th><th class="num">Max a day</th><th></th></tr>
+        ${rows.map(r => senderRow(r)).join('')}</table>
+      <div class="row" style="margin-top:10px"><button class="btn" id="sAdd">Add inbox</button><button class="btn primary" id="sSave">Save inboxes</button></div>
+    </div>
+    <div class="card"><h2>Sending domains</h2>
+      <p class="sub">Each domain needs four DNS records before warm-up starts. Check them here; anything missing comes with the exact record to add.</p>
+      ${[...new Set(S.senders.map(x => x.email.split('@')[1]))].map(d => `<div class="row" style="margin-bottom:6px"><b style="flex:1">${esc(d)}</b><button class="btn small" data-dns="${esc(d)}">Check DNS</button></div><div id="dns-${esc(d).replace(/\./g, '-')}"></div>`).join('') || '<p class="muted">Add an inbox above first.</p>'}
+    </div>
+    <div class="card"><h2>Conversations</h2>
+      <p class="sub">How often to look, how many replies a day per site, and hard monthly spending caps. When a cap is reached that source pauses until next month.</p>
+      <div class="grid3">
+        <div><label>Look every <small>hours</small></label><input type="number" data-rs="scanEveryHours" min="1" max="48" value="${rs.settings.scanEveryHours}"></div>
+        <div><label>Replies a day per site</label><input type="number" data-rs="dailyCapPerPlatform" min="1" max="50" value="${rs.settings.dailyCapPerPlatform}"></div>
+        <div><label>Minimum lead score <small>0 to 100</small></label><input type="number" data-rs="minScore" min="40" max="95" value="${rs.settings.minScore}"></div>
+        <div><label>X posts read a month <small>used ${rs.usage.xPostsFetched}</small></label><input type="number" data-rs="monthlyXPostLimit" min="0" value="${rs.settings.monthlyXPostLimit}"></div>
+        <div><label>Web searches a month <small>used ${rs.usage.webSearchCalls}</small></label><input type="number" data-rs="monthlyWebSearchLimit" min="0" value="${rs.settings.monthlyWebSearchLimit}"></div>
+        <div><label>Grok model</label><input data-rs="model" value="${esc(rs.settings.model)}"></div>
+      </div>
+      <label>Never use these words in replies <small>comma separated</small></label><input data-rs="bannedPhrases" value="${esc(rs.settings.bannedPhrases.join(', '))}">
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="rsSave">Save</button><span class="small muted">This month: ${rs.usage.requests} Grok calls, ${rs.usage.xPostsFetched} X posts read, ${rs.usage.webSearchCalls} web searches.</span></div>
+    </div>
+    </span>
+    <div class="card"><h2>Do-not-contact list</h2>
+      <p class="sub">Shared by every product, for ever. Opt-outs, bounces and complaints land here on their own.</p>
+      <div class="row"><input id="supIn" placeholder="name@example.com" style="flex:1"><button class="btn" id="supAdd">Add</button></div>
+      <p class="small muted">${sup.rows.length} address${sup.rows.length === 1 ? '' : 'es'}.</p>
+      ${sup.rows.length ? `<details><summary class="small">Show</summary><table>${sup.rows.map(r => `<tr><td class="small">${esc(r.email)}</td><td class="small muted">${esc(r.reason)}</td><td class="small muted">${fmtDate(r.created_at)}</td></tr>`).join('')}</table></details>` : ''}
+    </div>
+    <div class="card"><h2>Setup check</h2>
+      <table>
+        ${envRow('APP_KEY', 'The password for this app')}
+        ${s.automation?.on ? `${envRow('OPENAI_API_KEY', 'Writes and checks the emails. Model: ' + esc(s.model || ''))}
+        ${envRow('XAI_API_KEY', 'Grok, for Conversations: searches Reddit, X, LinkedIn and forums, and drafts replies')}
+        ${envRow('BSKY_HANDLE', 'Optional: BSKY_HANDLE and BSKY_APP_PASSWORD turn on Bluesky search')}
+        ${envRow('GOOGLE_SA_EMAIL', 'Service account that sends on its own from your Workspace inboxes')}
+        ${envRow('GOOGLE_SA_KEY', "That service account's private key")}
+        ${envRow('DIGEST_TO', 'Your own address, for the 9am summary and hot-lead alerts')}
+        ${envRow('PURCHASE_SECRET', 'Lets your products report signups and purchases, so they are credited to the email that brought them')}
+        ${envRow('TRACK_DOMAIN', 'Click tracking: a subdomain of a sending domain pointed at this site, e.g. go.getkeephoa.com. Without it, links still carry ?ref= so signups are credited, but clicks are not counted')}
+        ${envRow('GOOGLE_CLIENT_ID', 'Optional: only for inboxes set to send from this browser')}` : ''}
+        <tr><td>Database</td><td>${s.dbError ? '<span class="pill bad">Not ready</span>' : '<span class="pill good">Ready</span>'}</td><td class="small muted">Cloudflare D1. The app makes its own tables</td></tr>
+      </table>
+      <div class="row" style="margin-top:12px"><button class="btn" id="theme">Theme: ${store.get('theme', 'auto')}</button><button class="btn" id="signout">Forget app key on this browser</button></div>
+    </div>`;
+  function senderRow(r) {
+    const segs = (S.products.find(p => p.id === r.product_id)?.segments || []);
+    const pl = r.plan, w = r.warmup;
+    const status = !pl ? `<label style="font-weight:400;display:flex;gap:6px;align-items:center;margin:6px 0 0"><input type="checkbox" data-f="warmed" style="width:auto"> Already warmed elsewhere</label>`
+      : `<div class="small muted" style="margin-top:4px">${pl.warming ? `<span class="pill warn">Warming up</span> day ${pl.day + 1} of 14, cold emails from ${fmtDate(pl.coldFrom)}` : `<span class="pill good">Sending</span> up to ${pl.coldCap} cold emails today`}${w ? ` · warm-up: ${w.sent} sent, ${w.replied} replied, ${w.spam} rescued from spam` : ''}</div>`;
+    return `<tr data-s><td><input data-f="email" value="${esc(r.email)}" placeholder="you@getpdfmacro.com">${status}</td>
+      <td><select data-f="product_id">${S.products.map(p => `<option value="${p.id}" ${p.id === r.product_id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></td>
+      <td><select data-f="segment"><option value="">Any</option>${segs.map(sg => `<option value="${sg.id}" ${sg.id === r.segment ? 'selected' : ''}>${esc(sg.name)}</option>`).join('')}</select></td>
+      <td><select data-f="mode"><option value="server" ${r.mode !== 'browser' ? 'selected' : ''}>On its own</option><option value="browser" ${r.mode === 'browser' ? 'selected' : ''}>From this browser</option></select></td>
+      <td><input data-f="daily_cap" type="number" min="1" max="50" value="${r.daily_cap}" style="width:80px"></td>
+      <td><button class="btn small danger" data-del>Remove</button></td></tr>`;
+  }
+  const wireRows = () => $('#sTbl').querySelectorAll('tr[data-s]').forEach(tr => {
+    tr.querySelector('[data-del]').onclick = () => tr.remove();
+    tr.querySelector('[data-f=product_id]').onchange = e => { const tmp = document.createElement('tbody'); tmp.innerHTML = senderRow({ email: tr.querySelector('[data-f=email]').value, product_id: e.target.value, segment: '', daily_cap: tr.querySelector('[data-f=daily_cap]').value, mode: tr.querySelector('[data-f=mode]').value }); const n = tmp.firstElementChild; tr.replaceWith(n); wireRows(); };
+  });
+  wireRows();
+  $('#sAdd').onclick = () => { $('#sTbl').insertAdjacentHTML('beforeend', senderRow({ email: '', product_id: S.product, segment: '', daily_cap: 10 })); wireRows(); };
+  $('#sSave').onclick = async () => {
+    const list = [...$('#sTbl').querySelectorAll('tr[data-s]')].map(tr => Object.fromEntries([...tr.querySelectorAll('[data-f]')].map(el => [el.dataset.f, el.type === 'checkbox' ? el.checked : el.value.trim()]))).filter(r => r.email);
+    const own = new Set(S.products.map(p => { try { return new URL(p.site).hostname.replace(/^www\./, ''); } catch { return ''; } }));
+    const bad = list.find(r => own.has(String(r.email).toLowerCase().split('@')[1]));
+    if (bad) return toast(`Don't cold-email from ${bad.email.split('@')[1]}: use a separate sending domain.`, 6000);
+    try { const r = await api('senders.save', { list }); S.senders = r.senders; toast('Saved.'); go('settings'); } catch (e) { toast(e.message); }
+  };
+  $('#view').querySelectorAll('[data-dns]').forEach(b => b.onclick = async () => {
+    const d = b.dataset.dns, out = $('#dns-' + d.replace(/\./g, '-'));
+    b.disabled = true; out.innerHTML = '<p class="muted small">Checking…</p>';
+    try {
+      const r = await api('dns.check', { domain: d });
+      out.innerHTML = `<table style="margin-bottom:12px">${r.checks.map(c => `<tr><td><b>${c.record}</b></td><td>${c.ok ? '<span class="pill good">OK</span>' : '<span class="pill bad">Missing</span>'}</td><td class="small">${c.ok ? esc(c.found) : esc(c.fix)}</td></tr>`).join('')}</table>`;
+    } catch (e) { out.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+    b.disabled = false;
+  });
+  $('#rsSave').onclick = async () => {
+    const out = {};
+    $('#view').querySelectorAll('[data-rs]').forEach(el => { out[el.dataset.rs] = el.dataset.rs === 'bannedPhrases' ? el.value.split(',').map(x => x.trim()).filter(Boolean) : el.type === 'number' ? Number(el.value) : el.value.trim(); });
+    try { await api('radar.settings.save', { settings: out }); toast('Saved.'); } catch (e) { toast(e.message); }
+  };
+  const setAuto = async patch => { try { await api('automation.set', patch); await boot(); } catch (e) { toast(e.message); } };
+  $('#autoOn').onchange = e => { if (e.target.checked && !confirm('Turn automatic work on? Approved emails will be sent for you.')) { e.target.checked = false; return; } setAuto({ on: e.target.checked }); };
+  $('#autoWarm').onchange = e => setAuto({ warmup: e.target.checked });
+  $('#supAdd').onclick = async () => { const e = $('#supIn').value.trim(); if (!e) return; await api('suppress.add', { email: e, reason: 'added by you' }); go('settings'); };
+  $('#theme').onclick = () => { const order = ['auto', 'light', 'dark']; const t = order[(order.indexOf(store.get('theme', 'auto')) + 1) % 3]; store.set('theme', t); applyTheme(); go('settings'); };
+  $('#signout').onclick = () => { store.set('key', ''); KEY = ''; showGate(); };
+};
+
+function applyTheme() { const t = store.get('theme', 'auto'); if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
+applyTheme();
+boot();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api", "/go/*"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api", "/lsapi", "/go/*"] },
   // Created by itself on the first deploy. The app then makes its own tables.
   "d1_databases": [{ "binding": "DB", "database_name": "client-engine" }],
   // Secrets are never written here. Add them in Cloudflare: Settings > Variables and Secrets.
