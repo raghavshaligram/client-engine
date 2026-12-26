@@ -1894,8 +1894,8 @@ function vSettings(){
       <label class="f"><span>Line under your name</span><input type="text" id="sSigLine" value="${esc(st.sigLine)}" placeholder="{brand} Editor"><small>{brand} becomes the project name, so HarvestMath emails say "HarvestMath Editor". You can override it per project.</small></label>
       <div class="small"><span class="mute">Emails end with:</span><div style="white-space:pre-line;font-weight:600;margin-top:4px;padding:10px 12px;border:1px dashed var(--line2);border-radius:9px" id="sigPrev">${esc(signatureFor(S.projects[0]))}</div></div>
     </div>
-    <div class="card pad stack" id="mbCard"><h2>Other mailboxes (Zoho)</h2>
-      <p class="small mute" style="margin:0">Send an app's emails from its own mailbox, and have replies found for you. Pick the mailbox on the app's page under Projects. The password is checked with the mail server, stored encrypted, and never shown again. Zoho mailboxes on a paid plan work. Hostinger mailboxes can't connect yet.</p>
+    <div class="card pad stack" id="mbCard"><h2>Other mailboxes (Hostinger, Zoho)</h2>
+      <p class="small mute" style="margin:0">Send an app's emails from its own mailbox, and have replies found for you. Pick the mailbox on the app's page under Projects. The password is checked with the mail server, stored encrypted, and never shown again. Zoho needs a paid plan.</p>
       ${(S.mailboxes||[]).map(m=>`<div class="row between"><span class="pill"><span class="dot ok"></span>${esc(m.email)}</span><span class="small mute">${esc(m.name)} · ${esc(m.label)} · used by ${S.projects.filter(p=>p.sender===m.email).map(p=>esc(p.name)).join(", ")||"no app yet"}</span><button class="btn sm" data-act="mbRemove" data-email="${esc(m.email)}">Disconnect</button></div>`).join("")}
       <div class="grid g2"><label class="f"><span>Mailbox address</span><input type="email" id="mbEmail" placeholder="hello@yourapp.com" autocapitalize="none"></label>
         <label class="f"><span>Hosted by</span><select id="mbProv">${(S.mbProviders||[]).map(p=>`<option value="${p.id}">${esc(p.label)}</option>`).join("")}</select></label>

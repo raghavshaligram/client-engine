@@ -6,6 +6,11 @@ Object.assign(process.env, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_
 const db = fakeDb(); installFetch({ db, ai: fakeOpenAI() });
 const { default: scout } = await import('../src/lib/scout.mjs');
 const { net } = await import('../src/lib/mailbox.mjs');
+// Hostinger goes through the relay; here the relay is called in-process instead of over the internet.
+const { handle } = await import('../relay/handler.mjs');
+const RK = 'relay-key-relay-key-relay-key'; Object.assign(process.env, { RELAY_URL: 'http://relay.test/api/mail', RELAY_KEY: RK });
+const baseFetch = globalThis.fetch; const relayCalls = [];
+globalThis.fetch = (u, o) => String(u).startsWith('http://relay.test') ? (relayCalls.push(JSON.parse(o.body).op), handle(new Request(u, o), { RELAY_KEY: RK })) : baseFetch(u, o);
 const call = async (b) => { const r = await scout(new Request('http://x/lsapi', { method: 'POST', headers: { 'x-app-key': 'k' }, body: JSON.stringify(b) })); return { status: r.status, ...(await r.json()) }; };
 
 // A tiny mail server that speaks just enough SMTP and IMAP, and records what it was told.
@@ -41,7 +46,7 @@ test('a mailbox is saved only if it can sign in, and its password is never retur
   assert.equal(ok.saved.email, 'hello@harvestmath.com'); assert.equal(ok.reading, true);
   assert.ok(seen.smtp.some(l => l.startsWith('smtp.hostinger.com EHLO')));
   const list = await call({ action: 'mailbox.list' });
-  assert.deepEqual(list.mailboxes, [{ email: 'hello@harvestmath.com', name: 'Raghav', provider: 'hostinger', label: 'Hostinger (cannot connect yet)' }]);
+  assert.deepEqual(list.mailboxes, [{ email: 'hello@harvestmath.com', name: 'Raghav', provider: 'hostinger', label: 'Hostinger' }]);
   assert.ok(!JSON.stringify(list).includes(PASS) && !JSON.stringify(db.T.settings).includes(PASS), 'stored encrypted');
 });
 
@@ -64,4 +69,18 @@ test('replies and bounces are found in the inbox; removing a mailbox forgets it'
   assert.ok(seen.imap.some(c => c === 'SEARCH SINCE 4-Jan-2027 FROM "yes@club.example.com"'));
   await call({ action: 'mailbox.remove', email: 'hello@harvestmath.com' });
   assert.deepEqual((await call({ action: 'mailbox.list' })).mailboxes, []);
+});
+
+test('Hostinger goes through the relay, Zoho goes direct; the relay refuses strangers and other servers', async () => {
+  assert.ok(relayCalls.includes('smtp') && relayCalls.includes('imap'));
+  const n = relayCalls.length;
+  const z = await call({ action: 'mailbox.save', email: 'me@zohoapp.example.com', name: 'Me', provider: 'zoho', password: PASS });
+  assert.equal(z.saved.provider, 'zoho'); assert.equal(relayCalls.length, n, 'no relay for Zoho'); assert.ok(seen.smtp.some(l => l.startsWith('smtppro.zoho.com EHLO')));
+  const post = (headers, body) => handle(new Request('http://relay.test/api/mail', { method: 'POST', headers, body: JSON.stringify(body) }), { RELAY_KEY: RK });
+  const good = { op: 'smtp', smtp: 'smtp.hostinger.com', imap: 'imap.hostinger.com', email: 'a@b.com', pass: PASS };
+  assert.equal((await post({ 'x-relay-key': 'wrong' }, good)).status, 401);
+  assert.equal((await post({}, good)).status, 401);
+  assert.equal((await post({ 'x-relay-key': RK }, { ...good, smtp: 'smtp.gmail.com' })).status, 400);
+  assert.equal((await post({ 'x-relay-key': RK }, good)).status, 200);
+  assert.equal((await handle(new Request('http://relay.test/api/mail', { method: 'POST', headers: { 'x-relay-key': '' }, body: '{}' }), { RELAY_KEY: '' })).status, 401, 'no key set means closed');
 });
