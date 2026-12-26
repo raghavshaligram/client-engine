@@ -576,6 +576,7 @@ async function pullState(){
     try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {}
   }
   pulled = true;
+  for(const p of S.prospects){ if(p.score===undefined || p.score===null) rescore(p); }
   if(!S.importedFive) await importFive();
   if(!d.state) await pushState(true);
   renderNav(); renderView();

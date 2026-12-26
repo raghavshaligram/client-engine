@@ -40,6 +40,42 @@ async function statePut({ state, baseRev = 0, force }) {
   await db.upsert('settings', [{ key: 'scout.meta', value: { rev, n: rows.length, at }, updated_at: at }], 'key');
   return { rev };
 }
+// Leads found outside the app (by the scheduled search) are added here, straight into Prospects.
+const EMAIL = /^[^\s@/:]+@[^\s@/]+\.[a-z]{2,}$/i;
+async function leadsHave() {
+  const { state } = await stateGet();
+  if (!state) throw fail('Open Client Engine once first, so the list exists.');
+  const S = JSON.parse(state);
+  return { apps: S.projects.map((p) => { const mine = S.prospects.filter((x) => x.projectId === p.id);
+    return { app: p.name, site: p.domain, description: p.description, offer: p.pitch || '', keywords: p.keywords, notContacted: mine.filter((x) => x.status === 'new').length, total: mine.length,
+      domains: [...new Set(mine.map((x) => x.domain))], emails: mine.map((x) => x.draft?.to).filter(Boolean) }; }) };
+}
+async function leadsAdd({ rows }) {
+  if (!Array.isArray(rows) || !rows.length || rows.length > 40) throw fail('Send between 1 and 40 leads');
+  const { state, rev } = await stateGet();
+  if (!state) throw fail('Open Client Engine once first, so the list exists.');
+  const S = JSON.parse(state), problems = [], at = new Date().toISOString(), text = (v, n) => String(v ?? '').trim().slice(0, n);
+  const stopped = new Set((await db.select('suppression', { select: 'email' })).map((x) => x.email));
+  let added = 0;
+  for (const row of rows) {
+    const x = { app: text(row.app, 60), name: text(row.name, 140), contact: text(row.contact, 200).toLowerCase(), url: text(row.url, 400), subject: text(row.subject, 150), body: text(row.body, 4000), note: text(row.note, 600) };
+    const pr = S.projects.find((p) => p.name === x.app), dom = x.contact.split('@')[1] || '';
+    const bad = !pr ? 'no app with that name' : !x.name ? 'no name' : !EMAIL.test(x.contact) ? 'contact must be an email address'
+      : /\.in$/.test(dom) ? 'Indian address, and the rule is US only' : !x.subject || !x.body ? 'subject and message are both needed'
+      : /\{\{|\}\}|\[[^\]]*\]|\bTODO\b|[\u2013\u2014]/.test(x.subject + x.body) ? 'the message has an unfilled blank or a long dash'
+      : stopped.has(x.contact) ? 'asked not to be contacted'
+      : S.prospects.some((p) => (p.draft?.to || '').toLowerCase() === x.contact) ? 'already in the list'
+      : S.prospects.some((p) => p.projectId === pr.id && p.domain === dom) ? 'that organisation is already in the list for this app' : '';
+    if (bad) { problems.push(`${x.name || x.contact}: ${bad}`); continue; }
+    let url = 'https://' + dom + '/'; try { const u = new URL(x.url); if (/^https?:$/.test(u.protocol)) url = u.href; } catch {}
+    S.prospects.push({ id: crypto.randomUUID().replace(/-/g, '').slice(0, 12), projectId: pr.id, domain: dom, url, title: x.name, snippet: '', type: 'manual', queries: [], foundAt: at, status: 'new', scan: null, scanState: 'pending',
+      notes: x.note, log: [{ at, text: 'Added by the scheduled lead search' }], followUpAt: null, draft: { to: x.contact, subject: x.subject, body: x.body, edited: true }, exchange: {}, won: {}, tier: 'unscanned' });
+    added++;
+  }
+  if (added) { const out = await statePut({ state: JSON.stringify(S), baseRev: rev }); if (out.conflict) throw fail('The list changed while saving. Try again.', 409); }
+  return { added, problems };
+}
+
 // The emails already written in the old Emails list, so they can be carried over once.
 async function fiveExport() {
   const rows = await db.select('outreach', { order: 'created_at.asc' });
@@ -84,6 +120,10 @@ export default async (req) => {
         return json(await stateGet());
       case "state.put":
         return json(await statePut(body));
+      case "leads.have":
+        return json(await leadsHave());
+      case "leads.add":
+        return json(await leadsAdd(body));
       case "five.export":
         return json(await fiveExport());
       case "search":
