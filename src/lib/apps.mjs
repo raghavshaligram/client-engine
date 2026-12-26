@@ -44,7 +44,7 @@ export const NEW_APPS = [
       { id: 'academies', name: 'Public safety academies', ask: 'Would it help to try it with one class?', landing: 'https://911dispatchertest.com' },
     ],
     radar: radar(['criticall practice test', '911 dispatcher test help', 'failed criticall test', 'dispatcher typing test practice', 'criticall data entry tips', 'how to pass 911 dispatcher test', 'dispatcher hiring test what to expect'],
-      ['911dispatchers', '911FOX', 'jobs'], ['JobTestPrep', 'PrepTerminal', 'free typing sites']),
+      ['911dispatchers', 'jobs'], ['JobTestPrep', 'PrepTerminal', 'free typing sites']),
   }),
   app({
     id: 'afoqt', name: 'AFOQT Practice Tests', site: 'https://afoqtpracticetests.com',

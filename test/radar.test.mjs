@@ -154,3 +154,17 @@ test('product settings save cleans the lists', async () => {
   assert.equal(r.product.radar.sources.x, true); assert.equal(r.product.radar.sources.hn, false);
   assert.ok(r.product.radar.lastScanAt, 'scan history kept');
 });
+
+test('blocked subreddits never show up, and the search is told to skip them', async () => {
+  assert.equal(R.BLOCKED_SUBREDDITS.length, 13);
+  for (const u of ['https://www.reddit.com/r/paralegal/comments/a1/x/', 'https://old.reddit.com/r/LAWFIRM/comments/a2/x/', 'https://reddit.com/r/jobs/comments/a3']) assert.equal(R.isBlockedUrl(u), true, u);
+  for (const u of ['https://www.reddit.com/r/legaltech/comments/a4/x/', 'https://www.reddit.com/r/vegetablegardening/comments/a5/x/', 'https://www.reddit.com/r/AirForceRecruits/comments/a6/x/', 'https://x.com/jobs/status/1']) assert.equal(R.isBlockedUrl(u), false, u);
+  assert.deepEqual(R.projectOf({ id: 'z', radar: { subreddits: ['r/Paralegal', 'pdf', 'Jobs'] } }).subreddits, ['pdf']);
+  const had = db.T.conversations.length, at = G.calls.length;
+  REDDIT.push({ url: 'https://www.reddit.com/r/Bookkeeping/comments/zzz999/need_a_tool/', author: 'u/someone', text: 'Which tool for HOA books?', score: 95, reason: 'asks for a tool' },
+    { url: 'https://www.reddit.com/r/condo/comments/yyy888/need_a_tool/', author: 'u/other', text: 'Which tool for condo books?', score: 95, reason: 'asks for a tool' });
+  await R.runScan({ productId: 'keephoa', trigger: 'test' });
+  const added = db.T.conversations.slice(had).map(c => c.url);
+  assert.deepEqual(added, ['https://www.reddit.com/r/condo/comments/yyy888/need_a_tool/']);
+  assert.match(G.calls.slice(at).find(c => c.user.includes('Never return posts from')).user, /r\/Lawyertalk/);
+});

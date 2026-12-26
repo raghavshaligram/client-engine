@@ -14,6 +14,12 @@ export const RADAR_DEFAULT_SETTINGS = {
   bannedPhrases: ['game-changer', 'revolutionize', 'seamless', 'unlock', 'elevate', 'leverage', 'delve', "in today's fast-paced"],
 };
 
+// Never shown, whatever the search returns: these groups ban promotion or are for people in the job (checked Dec 2026).
+export const BLOCKED_SUBREDDITS = ['Bookkeeping', 'Accounting', 'taxpros', 'Lawyertalk', 'LawFirm', 'paralegal', 'jobs', 'careerguidance', 'WFHJobs', 'gardening', 'software', 'AskLE', 'AirForce'];
+const blockedSubs = new Set(BLOCKED_SUBREDDITS.map(x => x.toLowerCase()));
+const isBlockedSub = name => blockedSubs.has(String(name).trim().replace(/^\/?r\//i, '').toLowerCase());
+export const isBlockedUrl = url => { const m = /reddit\.com\/r\/([^/?#]+)/i.exec(String(url)); return !!m && isBlockedSub(decodeURIComponent(m[1])); };
+
 const iso = d => new Date(d).toISOString();
 const sha = t => crypto.createHash('sha256').update(t).digest('hex').slice(0, 16);
 const slugId = (n = 8) => { const a = 'abcdefghijkmnopqrstuvwxyz23456789'; return Array.from(crypto.randomBytes(n), b => a[b % a.length]).join(''); };
@@ -48,7 +54,7 @@ export function projectOf(p) {
     id: p.id, name: p.name, url: p.site,
     oneLiner: first(p.proof)[0] || '', problem: first(p.pains).join(' '), audience: p.buyer || '',
     proof: p.proof || '', neverSay: p.never_say || '',
-    competitors: r.competitors || [], keywords: r.keywords || [], subreddits: r.subreddits || [],
+    competitors: r.competitors || [], keywords: r.keywords || [], subreddits: (r.subreddits || []).filter(x => !isBlockedSub(x)),
     forumDomains: r.forumDomains || [], sources: r.sources || {}, voiceSamples: r.voice || '',
   };
 }
@@ -102,7 +108,7 @@ async function searchX(p, s) {
 const FORUM_DEFAULTS = ['indiehackers.com', 'quora.com', 'producthunt.com', 'stackexchange.com', 'dev.to'];
 const WEB = {
   reddit: { label: 'Reddit', domains: () => ['reddit.com'], test: u => /reddit\.com\/r\/[^/]+\/comments\//.test(u),
-    hint: p => `Find Reddit threads (reddit.com/r/<sub>/comments/...) where the original poster or a commenter needs this.${p.subreddits.length ? ` Look first in: ${p.subreddits.map(s => 'r/' + s).join(', ')}.` : ''}` },
+    hint: p => `Find Reddit threads (reddit.com/r/<sub>/comments/...) where the original poster or a commenter needs this.${p.subreddits.length ? ` Look first in: ${p.subreddits.map(s => 'r/' + s).join(', ')}.` : ''} Never return posts from: ${BLOCKED_SUBREDDITS.map(s => 'r/' + s).join(', ')}.` },
   linkedin: { label: 'LinkedIn', domains: () => ['linkedin.com'], test: u => /linkedin\.com\/(posts|feed\/update)\//.test(u),
     hint: () => 'Find public LinkedIn posts (linkedin.com/posts/...) where the author describes this problem or asks for a tool.' },
   forums: { label: 'forums', domains: p => (p.forumDomains.length ? p.forumDomains : FORUM_DEFAULTS).slice(0, 5),
@@ -266,7 +272,7 @@ export async function scanProduct(product, s, only, carry = null) {
     const blocked = overBudget(platform, await getUsage(), s);
     if (blocked) { await log(`${p.name} · ${PLATFORM_LABEL[platform]}: skipped, ${blocked}`); continue; }
     try {
-      const found = await fetchSource(platform, p, s);
+      const found = (await fetchSource(platform, p, s)).filter(c => !isBlockedUrl(c.url));
       const urls = [...new Set(found.map(c => c.url))];
       const seenRows = urls.length ? await db.insertIgnore('radar_seen', urls.map(url => ({ url, product_id: p.id })), 'url') : [];
       const unseen = new Set(seenRows.map(r => r.url)); // posts this app has never looked at before
