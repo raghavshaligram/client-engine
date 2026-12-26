@@ -575,7 +575,8 @@ async function pullState(){
     S = {...f, ...n, rev:d.rev, settings:{...f.settings, ...n.settings, appKey:key}, ui};
     try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {}
   }
-  pulled = true;
+  pulled = true; await loadMailboxes();
+  if((S.mailboxes||[]).length && Date.now() - new Date(S.lastReplyCheck||0) > 30*60000) setTimeout(()=>checkReplies(false), 3000);
   for(const p of S.prospects){ if(p.score===undefined || p.score===null) rescore(p); }
   if(!S.importedFive) await importFive();
   if(!d.state) await pushState(true);
@@ -804,7 +805,7 @@ function vToday(){
 
   V().innerHTML = `
   <div class="row between" style="margin-bottom:16px"><div><h1>Today</h1><div class="mute">${esc(pname)}, ${new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</div></div>
-    <div class="row"><button class="btn" data-go="discover">Find new sites</button>${S.settings.gClientId?`<button class="btn" data-act="checkReplies">Check for replies</button>`:""}<button class="btn" data-act="buildBatch">Build a send batch</button><button class="btn pri" data-act="nextReady" ${ready.length||readyWarm?"":"disabled"}>Start outreach</button></div></div>
+    <div class="row"><button class="btn" data-go="discover">Find new sites</button>${canSendAny()?`<button class="btn" data-act="checkReplies">Check for replies</button>`:""}<button class="btn" data-act="buildBatch">Build a send batch</button><button class="btn pri" data-act="nextReady" ${ready.length||readyWarm?"":"disabled"}>Start outreach</button></div></div>
   ${setup.map(s=>`<div class="notice warn" style="margin-bottom:10px">${s}</div>`).join("")}
   <div class="grid g5">
     ${stat(ready.length,"Hot, ready to contact","prospects",{status:"new",tier:"hot"})}
@@ -1255,13 +1256,13 @@ function tabReach(p, r){
       <input type="text" id="aiExtra" placeholder="Optional: tell AI what to emphasise" style="flex:1;min-width:180px">
     </div>
     <div class="row" style="padding-top:6px;border-top:1px solid var(--line)">
-      ${channel==="email"&&S.settings.gClientId?`<button class="btn pri" data-act="sendNow">Send with Gmail</button><button class="btn" data-act="addToBatch">${S.outbox.some(i=>i.pid===p.id&&i.status==="queued")?"In batch ✓":"Add to batch"}</button><a class="btn ghost sm" id="gmailBtn" target="_blank" rel="noopener">Open in Gmail instead</a>`
+      ${channel==="email"&&(S.settings.gClientId||mailboxOf(p))?`<button class="btn pri" data-act="sendNow">${mailboxOf(p)?"Send from "+esc(mailboxOf(p).email):"Send with Gmail"}</button><button class="btn" data-act="addToBatch">${S.outbox.some(i=>i.pid===p.id&&i.status==="queued")?"In batch ✓":"Add to batch"}</button><a class="btn ghost sm" id="gmailBtn" target="_blank" rel="noopener">Open in Gmail instead</a>`
         : channel==="email"?`<a class="btn pri" id="gmailBtn" target="_blank" rel="noopener">Open in Gmail</a><a class="btn" id="mailBtn">Mail app</a>`:`<button class="btn pri" data-act="copyForm">Copy message and open form</button>`}
       <button class="btn" data-act="copyMsg">Copy</button>
       <span class="grow"></span>
       <button class="btn lime" data-act="markSent">Mark as sent</button>
     </div>
-    <p class="xs mute">${channel==="email"&&S.settings.gClientId?`Send with Gmail sends it now from ${esc(S.gmailUser||"your Gmail")} and logs it. Add to batch queues it on the Outbox to go out spaced apart.`:`Gmail or your mail app opens with everything filled in. <a href="#" data-go="settings">Connect Gmail</a> to send straight from here or in batches.`} A follow-up is set for ${S.settings.followDays} days later.</p>
+    <p class="xs mute">${channel==="email"&&(S.settings.gClientId||mailboxOf(p))?`This sends it now from ${esc(mailboxOf(p)?.email||S.gmailUser||"your Gmail")} and logs it. Add to batch queues it on the Outbox to go out spaced apart.`:`Gmail or your mail app opens with everything filled in. <a href="#" data-go="settings">Connect Gmail</a> to send straight from here or in batches.`} A follow-up is set for ${S.settings.followDays} days later.</p>
     <div class="row"><button class="btn ghost sm" data-act="nextReady">Skip to next hot prospect →</button><button class="btn ghost sm" data-act="notFit">Not a fit</button></div>
   </div>`;
 }
@@ -1359,7 +1360,7 @@ const ACTIONS = {
     const probs = draftProblems(p, kind); if(probs.length) return toast(probs[0], true);
     b.disabled = true; b.innerHTML = '<span class="spin"></span> Sending';
     try {
-      if(!gmailReady()) await gmailConnect();
+      if(!mailboxOf(p) && !gmailReady()) await gmailConnect();
       if(sentToday() >= S.settings.dailyCap && !confirm(`You've already sent ${sentToday()} today (your cap is ${S.settings.dailyCap}). Send anyway?`)) throw new Error("Not sent");
       await sendOne(p, kind);
       S.outbox.forEach(i=>{ if(i.pid===p.id && i.status==="queued"){ i.status="sent"; i.at=new Date().toISOString(); } });
@@ -1395,7 +1396,15 @@ const ACTIONS = {
   pauseBatch(){ OB.paused = true; paintOutbox(); },
   clearSent(){ S.outbox = S.outbox.filter(i=>i.status==="queued"||i.status==="sending"); save(); vOutbox(); },
   clearQueue(){ if(!confirm("Remove every queued message from the batch? The prospects and drafts stay.")) return; S.outbox = S.outbox.filter(i=>i.status!=="queued"); save(); vOutbox(); renderNav(); },
-  async checkReplies(){ try { if(!gmailReady()) await gmailConnect(); await checkReplies(true); } catch(e){ toast(e.message, true); } },
+  async checkReplies(){ try { if(S.settings.gClientId && !gmailReady() && S.prospects.some(p=>p.status==="contacted" && p.gmail?.threadId)) await gmailConnect(); await checkReplies(true); } catch(e){ toast(e.message, true); } },
+  async mbAdd(b){
+    const v = id => $("#"+id).value.trim(); b.disabled = true; b.innerHTML = '<span class="spin"></span> Checking the sign-in';
+    try { const d = await api("mailbox.save", {email:v("mbEmail"), name:v("mbName"), provider:$("#mbProv").value, password:$("#mbPass").value});
+      await loadMailboxes(); save(); toast(d.reading ? "Connected "+d.saved.email+". It can send and read replies." : "Connected "+d.saved.email+" for sending. Its replies can't be read, so mark those yourself."); }
+    catch(e){ toast(e.message, true); }
+    vSettings();
+  },
+  async mbRemove(b){ if(!confirm("Disconnect "+b.dataset.email+"? Its saved password is deleted.")) return; try { await api("mailbox.remove", {email:b.dataset.email}); for(const pr of S.projects) if(pr.sender===b.dataset.email) pr.sender = ""; await loadMailboxes(); save(); } catch(e){ toast(e.message, true); } vSettings(); },
   async gConnect(){ try { await gmailConnect(); toast("Gmail connected as "+S.gmailUser); } catch(e){ toast(e.message, true); } renderView(); },
   gDisconnect(){ if(G.token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(G.token, ()=>{}); G.token=null; G.exp=0; S.gmailUser=""; save(); renderView(); toast("Gmail disconnected"); },
   async aiDraft(){
@@ -1498,6 +1507,10 @@ async function aiDraftFor(p, extra=""){
    ===================================================================== */
 const G = {token:null, exp:0};
 const gmailReady = () => !!G.token && Date.now() < G.exp;
+// An app can send from its own mailbox (Hostinger, Zoho) instead of Gmail.
+const mailboxOf = p => { const e = p && proj(p.projectId)?.sender; return e ? (S.mailboxes||[]).find(m=>m.email===e) || null : null; };
+const canSendAny = () => !!S.settings.gClientId || !!(S.mailboxes||[]).length;
+async function loadMailboxes(){ try { const d = await api("mailbox.list"); S.mailboxes = d.mailboxes; S.mbProviders = d.providers; } catch {} }
 function loadGis(){
   return new Promise((res, rej) => {
     if(window.google?.accounts?.oauth2) return res();
@@ -1530,10 +1543,19 @@ async function gmailConnect(){
 // Replies: looks only inside the Gmail threads this app started, to see whether the other side has written back.
 let checking = false;
 async function checkReplies(manual){
-  if(checking) return; if(!gmailReady()){ if(manual) toast("Connect Gmail first, then check again.", true); return; }
-  const list = S.prospects.filter(p=>p.status==="contacted" && p.gmail?.threadId).slice(0, 150);
-  if(!list.length){ if(manual) toast("Nothing to check yet. Replies are tracked for emails sent with Gmail from here."); return; }
-  checking = true; let replied = 0, bounced = 0, failed = 0; const me = (S.gmailUser||"").toLowerCase(), now = new Date().toISOString();
+  if(checking) return;
+  const now = new Date().toISOString(); let replied = 0, bounced = 0, failed = 0, looked = 0;
+  const byBox = {}; for(const p of S.prospects) if(p.status==="contacted" && p.mailbox && p.draft?.to) (byBox[p.mailbox] ||= []).push(p);
+  checking = true;
+  for(const [email, ps] of Object.entries(byBox)){
+    try { const d = await api("mailbox.replies", {email, items:ps.slice(0,80).map(p=>({id:p.id, to:p.draft.to, since:p.sentAt}))}); looked += ps.length;
+      for(const p of ps){ if(d.replied.includes(p.id)){ p.status = "replied"; p.repliedAt = now; p.log.push({at:now, text:"They replied to "+email+". Read it and answer today."}); replied++; }
+        else if(d.bounced.includes(p.id)){ p.status = "lost"; p.followUpAt = null; p.log.push({at:now, text:"The email bounced: that address doesn't work"}); bounced++; } }
+    } catch(e){ failed += ps.length; if(manual) toast(email+": "+e.message, true); }
+  }
+  const list = gmailReady() ? S.prospects.filter(p=>p.status==="contacted" && p.gmail?.threadId).slice(0, 150) : [];
+  if(!list.length && !looked){ checking = false; S.lastReplyCheck = now; if(replied||bounced||failed){ save(); renderNav(); renderView(); } else if(manual) toast("Nothing to check yet. Replies are tracked for emails sent from here."); return; }
+  const me = (S.gmailUser||"").toLowerCase();
   for(const p of list){
     try {
       const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${encodeURIComponent(p.gmail.threadId)}?format=metadata&metadataHeaders=From`, {headers:{Authorization:"Bearer "+G.token}});
@@ -1547,17 +1569,17 @@ async function checkReplies(manual){
     } catch { failed++; }
   }
   checking = false; S.lastReplyCheck = now; save(); renderNav(); renderView();
-  if(manual || replied || bounced) toast(replied||bounced ? `${replied} new repl${replied===1?"y":"ies"}${bounced?`, ${bounced} bounced`:""}. See Prospects, status Replied.` : `Checked ${list.length} sent emails. No new replies${failed?` (${failed} could not be read)`:""}.`);
+  if(manual || replied || bounced) toast(replied||bounced ? `${replied} new repl${replied===1?"y":"ies"}${bounced?`, ${bounced} bounced`:""}. See Prospects, status Replied.` : `Checked ${list.length+looked} sent emails. No new replies${failed?` (${failed} could not be read)`:""}.`);
 }
 const utf8 = s => new TextEncoder().encode(s);
 function b64bytes(bytes){ let bin = ""; for(let i=0;i<bytes.length;i+=0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000)); return btoa(bin); }
 const encWord = s => /^[\x20-\x7e]*$/.test(s) ? s : "=?UTF-8?B?" + b64bytes(utf8(s)) + "?=";
 function buildMime(p){
-  const d = p.draft; const from = S.gmailUser; const dom = (from.split("@")[1] || "mail.local");
+  const d = p.draft; const mb = mailboxOf(p); const from = mb ? mb.email : S.gmailUser; const dom = (from.split("@")[1] || "mail.local");
   const mid = `<ls.${uid()}.${Date.now()}@${dom}>`;
   const footer = (S.settings.footer||"").trim();
   const body = d.body.replace(/\r?\n/g, "\n").trim() + (footer ? "\n\n" + footer : "") + "\n";
-  const name = (S.settings.myName||"").replace(/["\\]/g,"");
+  const name = ((mb && mb.name) || S.settings.myName || "").replace(/["\\]/g,"");
   const h = [
     from ? `From: ${name ? `"${encWord(name)}" ` : ""}<${from}>` : null,
     `To: ${d.to.trim()}`,
@@ -1576,6 +1598,13 @@ function buildMime(p){
 }
 async function sendOne(p, kind){
   const probs = draftProblems(p, kind); if(probs.length) throw new Error(probs[0]);
+  const mb = mailboxOf(p);
+  if(mb){
+    const {raw, mid} = buildMime(p);
+    const d = await api("mailbox.send", {email:mb.email, to:p.draft.to.trim(), raw});
+    logSent(p, "gmail", {mid}); p.mailbox = mb.email; p.sentAt = new Date().toISOString(); p.log.at(-1).text = p.log.at(-1).text.replace(" with Gmail", " from "+mb.email);
+    return d;
+  }
   if(!gmailReady()){ const e = new Error("Gmail sign-in expired"); e.auth = true; throw e; }
   const {raw, mid} = buildMime(p);
   const payload = {raw}; if(kind==="followup" && p.gmail?.threadId) payload.threadId = p.gmail.threadId;
@@ -1621,13 +1650,14 @@ async function runOutbox(){
   if(OB.running) return;
   OB.stopReason = "";
   if(!S.outbox.some(i=>i.status==="queued")){ toast("Nothing queued. Build a batch first."); return; }
-  if(!gmailReady()){ try { await gmailConnect(); } catch(e){ toast(e.message, true); return; } }
+  const needsGmail = () => S.outbox.some(i=>i.status==="queued" && prospect(i.pid) && !mailboxOf(prospect(i.pid)));
+  if(needsGmail() && !gmailReady()){ try { await gmailConnect(); } catch(e){ toast(e.message, true); return; } }
   OB.running = true; OB.paused = false; paintOutbox();
   while(!OB.paused){
     const item = S.outbox.find(i=>i.status==="queued"); if(!item) break;
     if(sentToday() >= S.settings.dailyCap){ OB.stopReason = `Daily cap of ${S.settings.dailyCap} reached. The rest can go tomorrow; raise the cap in the batch settings if you're sure.`; break; }
-    if(!gmailReady()){ OB.stopReason = "Gmail sign-in expired (it lasts about an hour). Click Resume to reconnect."; break; }
     const p = prospect(item.pid); if(!p){ item.status = "removed"; continue; }
+    if(!mailboxOf(p) && !gmailReady()){ OB.stopReason = "Gmail sign-in expired (it lasts about an hour). Click Resume to reconnect."; break; }
     item.status = "sending"; paintOutbox();
     try { draftProblems(p, item.kind); item.subject = p.draft.subject; item.to = p.draft.to; await sendOne(p, item.kind); item.status = "sent"; item.at = new Date().toISOString(); }
     catch(e){
@@ -1662,11 +1692,12 @@ function vOutbox(){
   const blocked = queued.filter(i=>{ const p=prospect(i.pid); return p && i.status==="queued" && draftProblems(p, i.kind).length; }).length;
   const today_ = sentToday();
   const eta = queued.length ? Math.round(queued.length * st.gapSec / 60) : 0;
-  const gState = !st.gClientId ? "setup" : gmailReady() ? "on" : "off";
+  const gState = !st.gClientId ? ((S.mailboxes||[]).length ? "mb" : "setup") : gmailReady() ? "on" : "off";
   V().innerHTML = `
   <div class="row between" style="margin-bottom:16px"><div><h1>Outbox</h1><div class="mute">Queue messages, review them, and send them from your Gmail spaced apart.</div></div>
     <div class="row">${gState==="on"?`<span class="pill"><span class="dot ok"></span>${esc(S.gmailUser)}</span>`:gState==="off"?`<button class="btn" data-act="gConnect">Connect Gmail${S.gmailUser?` (${esc(S.gmailUser)})`:""}</button>`:""}</div></div>
-  ${gState==="setup"?`<div class="notice warn" style="margin-bottom:14px">To send from here, connect your Gmail once. It takes about 5 minutes: follow the steps in <a href="#" data-go="settings">Settings, Gmail sending</a>. You can still build and review batches now.</div>`:""}
+  ${gState==="mb"?`<div class="notice" style="margin-bottom:14px">Apps with their own mailbox send from it. Other apps need Gmail connected in <a href="#" data-go="settings">Settings</a>.</div>`:""}
+  ${gState==="setup"?`<div class="notice warn" style="margin-bottom:14px">To send from here, connect a mailbox (Hostinger or Zoho) or your Gmail in <a href="#" data-go="settings">Settings</a>. You can still build and review batches now.</div>`:""}
   <div class="grid g4" style="margin-bottom:14px">
     <div class="card stat"><b>${queued.length}</b><span>Queued</span></div>
     <div class="card stat"><b>${today_}<span class="mute" style="font-size:16px"> / ${st.dailyCap}</span></b><span>Sent today (daily cap)</span></div>
@@ -1689,7 +1720,7 @@ function vOutbox(){
       ${OB.running ? `<span class="spin"></span><b>Sending</b><span class="mute small" id="obNext"></span><span class="grow"></span><button class="btn" data-act="pauseBatch">Pause</button>`
         : `<b>${queued.length ? `${queued.length-blocked} ready to send` : "Nothing queued"}</b>${blocked?`<span class="chip bad">${blocked} need fixing</span>`:""}<span class="grow"></span>
            ${queued.length?`<button class="btn ghost sm" data-act="clearQueue">Clear queue</button>`:""}
-           <button class="btn pri" data-act="startBatch" ${queued.length-blocked>0&&st.gClientId?"":"disabled"}>${OB.stopReason||OB.paused?"Resume sending":"Start sending"}</button>`}
+           <button class="btn pri" data-act="startBatch" ${queued.length-blocked>0&&canSendAny()?"":"disabled"}>${OB.stopReason||OB.paused?"Resume sending":"Start sending"}</button>`}
     </div>
     ${OB.stopReason?`<div class="notice warn small" style="margin-top:10px">${esc(OB.stopReason)}</div>`:""}
     ${st.footer?`<p class="xs mute" style="margin:10px 0 0">Every email ends with: "${esc(st.footer)}" <a href="#" data-go="settings">change</a></p>`:""}
@@ -1798,6 +1829,7 @@ function editProject(id){
     <label class="f"><span>Keywords</span><textarea id="pKw" rows="5" placeholder="One per line">${esc((pr.keywords||[]).join("\n"))}</textarea><small>Topics your ideal linking sites write about. Used for searching and relevance scoring.</small></label>
     <label class="f"><span>Pages to promote</span><textarea id="pPages" rows="4" placeholder="https://example.com/calculator | Soil calculator">${esc((pr.pages||[]).map(p=>p.url+" | "+p.title).join("\n"))}</textarea><small>One per line: URL | title. The best match is picked for each prospect.</small></label>
     <label class="f"><span>Competitors</span><textarea id="pComp" rows="2" placeholder="competitor.com">${esc((pr.competitors||[]).join("\n"))}</textarea></label>
+    <label class="f"><span>Send this app's emails from</span><select id="pSender"><option value="">Gmail (the account connected in Settings)</option>${(S.mailboxes||[]).map(m=>`<option value="${esc(m.email)}" ${pr.sender===m.email?"selected":""}>${esc(m.email)} (${esc(m.name)})</option>`).join("")}</select></label>
     <label class="f"><span>Your offer to a client, as one or two sentences</span><input type="text" id="pPitch" value="${esc(pr.pitch||"")}" placeholder="You can try it free on one file."></label>
     <label class="f"><span>What you can offer back</span><input type="text" id="pOffer" value="${esc(pr.offer)}" placeholder="a link from our resources page"></label>
     <label class="f"><span>Line under your name</span><input type="text" id="pSig" value="${esc(pr.sigLine||"")}" placeholder="${esc((S.settings.sigLine||"{brand} Editor").replaceAll("{brand}", pr.brand||pr.name||"Project"))}"><small>Leave empty to use the default from Settings.</small></label>
@@ -1806,7 +1838,7 @@ function editProject(id){
     [["Save", () => {
       const v = {name:$("#pName").value.trim(), domain:root($("#pDomain").value), brand:$("#pBrand").value.trim(), color:$("#pColor").value.trim()||pr.color, description:$("#pDesc").value.trim(),
         keywords:$("#pKw").value.split("\n").map(s=>s.trim()).filter(Boolean), competitors:$("#pComp").value.split(/\s+/).map(root).filter(Boolean),
-        pages:$("#pPages").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{ const [u,...t]=l.split("|"); return {url:u.trim(), title:(t.join("|").trim()||u.trim())}; }), offer:$("#pOffer").value.trim(), pitch:$("#pPitch").value.trim(), sigLine:$("#pSig").value.trim(), guestIdeas:$("#pIdeas").value.split("\n").map(s=>s.trim().replace(/^[-*•]\s*/,"")).filter(Boolean)};
+        pages:$("#pPages").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{ const [u,...t]=l.split("|"); return {url:u.trim(), title:(t.join("|").trim()||u.trim())}; }), offer:$("#pOffer").value.trim(), pitch:$("#pPitch").value.trim(), sender:$("#pSender").value, sigLine:$("#pSig").value.trim(), guestIdeas:$("#pIdeas").value.split("\n").map(s=>s.trim().replace(/^[-*•]\s*/,"")).filter(Boolean)};
       if(!v.name || !v.domain) return toast("Name and domain are required", true);
       if(!v.brand) v.brand = v.name;
       if(id) Object.assign(pr, v); else S.projects.push({id:uid(), ...v});
@@ -1862,8 +1894,17 @@ function vSettings(){
       <label class="f"><span>Line under your name</span><input type="text" id="sSigLine" value="${esc(st.sigLine)}" placeholder="{brand} Editor"><small>{brand} becomes the project name, so HarvestMath emails say "HarvestMath Editor". You can override it per project.</small></label>
       <div class="small"><span class="mute">Emails end with:</span><div style="white-space:pre-line;font-weight:600;margin-top:4px;padding:10px 12px;border:1px dashed var(--line2);border-radius:9px" id="sigPrev">${esc(signatureFor(S.projects[0]))}</div></div>
     </div>
+    <div class="card pad stack" id="mbCard"><h2>Other mailboxes (Hostinger, Zoho)</h2>
+      <p class="small mute" style="margin:0">Send an app's emails from its own mailbox, and have replies found for you. Pick the mailbox on the app's page under Projects. The password is checked with the mail server, stored encrypted, and never shown again.</p>
+      ${(S.mailboxes||[]).map(m=>`<div class="row between"><span class="pill"><span class="dot ok"></span>${esc(m.email)}</span><span class="small mute">${esc(m.name)} · ${esc(m.label)} · used by ${S.projects.filter(p=>p.sender===m.email).map(p=>esc(p.name)).join(", ")||"no app yet"}</span><button class="btn sm" data-act="mbRemove" data-email="${esc(m.email)}">Disconnect</button></div>`).join("")}
+      <div class="grid g2"><label class="f"><span>Mailbox address</span><input type="email" id="mbEmail" placeholder="hello@yourapp.com" autocapitalize="none"></label>
+        <label class="f"><span>Hosted by</span><select id="mbProv">${(S.mbProviders||[]).map(p=>`<option value="${p.id}">${esc(p.label)}</option>`).join("")}</select></label>
+        <label class="f"><span>Sender's name, as people see it</span><input type="text" id="mbName"></label>
+        <label class="f"><span>Mailbox password</span><input type="password" id="mbPass" autocomplete="new-password"><small>For Zoho, create an app-specific password in Zoho's security settings and use that.</small></label></div>
+      <div class="row"><button class="btn pri" data-act="mbAdd">Connect mailbox</button></div>
+    </div>
     <div class="card pad stack" id="gmailCard"><h2>Gmail sending</h2>
-      <p class="small mute" style="margin:0">Sends from your own Gmail with Google sign-in, one by one or in spaced batches from the Outbox. Nothing about your Google account is stored on the server; Client Engine can only send, it can't read your mail.</p>
+      <p class="small mute" style="margin:0">Sends from your own Gmail with Google sign-in, one by one or in spaced batches from the Outbox. Nothing about your Google account is stored on the server; Client Engine sends, and reads only the replies to emails it sent.</p>
       <label class="f"><span>Google OAuth client ID</span><input type="text" id="sGcid" value="${esc(st.gClientId)}" placeholder="1234-abc.apps.googleusercontent.com"></label>
       <div class="row">${st.gClientId ? (gmailReady() ? `<span class="pill"><span class="dot ok"></span>${esc(S.gmailUser)}</span><button class="btn sm" data-act="gDisconnect">Disconnect</button>` : `<button class="btn pri" data-act="gConnect">Connect Gmail</button>${S.gmailUser?`<span class="small mute">Last used: ${esc(S.gmailUser)}</span>`:""}`) : ""}</div>
       <label class="f"><span>Line added to the end of every email</span><textarea id="sFooter" rows="3">${esc(st.footer)}</textarea><small>An easy opt-out keeps you on the right side of anti-spam rules and gets fewer spam reports. Leave empty to turn off.</small></label>

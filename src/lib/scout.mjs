@@ -3,6 +3,7 @@
 // Env: APP_KEY (required), SERPER_API_KEY and/or BRAVE_API_KEY, OPENAI_API_KEY (optional)
 
 import { db } from './db.mjs';
+import { mailboxActions } from './mailbox.mjs';
 
 // Ported from LinkScout to run in the Client Engine Worker. No Node dns/net here: addresses are
 // checked by pattern, and host names are resolved over DNS-over-HTTPS before any page is fetched.
@@ -120,6 +121,8 @@ export default async (req) => {
         return json(await stateGet());
       case "state.put":
         return json(await statePut(body));
+      case "mailbox.list": case "mailbox.save": case "mailbox.remove": case "mailbox.send": case "mailbox.replies":
+        return json(await mailboxActions[body.action](body));
       case "leads.have":
         return json(await leadsHave());
       case "leads.add":
