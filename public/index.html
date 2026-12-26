@@ -791,7 +791,7 @@ function vToday(){
   const setup = [];
   if(!S.settings.appKey) setup.push(`Add your app key in <a href="#" data-go="settings">Settings</a>. It's the <span class="mono">APP_KEY</span> you set in Cloudflare.`);
   else if(conn.state==="err") setup.push(`The server said: ${esc(conn.error)}`);
-  else if(conn.state==="ok" && !conn.has.serper && !conn.has.brave) setup.push(`Add a search key (<span class="mono">SERPER_API_KEY</span> or <span class="mono">BRAVE_API_KEY</span>) in Cloudflare, then redeploy. Discovery needs it.`);
+  else if(conn.state==="ok" && !conn.has.serper && !conn.has.brave) {}
   if(!S.settings.myName) setup.push(`Add your name and signature in <a href="#" data-go="settings">Settings</a> so outreach drafts are ready to send.`);
   const due = scope.filter(p=>p.status==="contacted" && p.followUpAt && p.followUpAt<=today()).sort((a,b)=>a.followUpAt.localeCompare(b.followUpAt));
   const ready = scope.filter(p=>p.status==="new" && p.tier==="hot" && !(p.scan?.linksToYou||[]).length).sort((a,b)=>b.score-a.score);
@@ -804,7 +804,7 @@ function vToday(){
 
   V().innerHTML = `
   <div class="row between" style="margin-bottom:16px"><div><h1>Today</h1><div class="mute">${esc(pname)}, ${new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</div></div>
-    <div class="row"><button class="btn" data-go="discover">Find new sites</button><button class="btn" data-act="buildBatch">Build a send batch</button><button class="btn pri" data-act="nextReady" ${ready.length||readyWarm?"":"disabled"}>Start outreach</button></div></div>
+    <div class="row"><button class="btn" data-go="discover">Find new sites</button>${S.settings.gClientId?`<button class="btn" data-act="checkReplies">Check for replies</button>`:""}<button class="btn" data-act="buildBatch">Build a send batch</button><button class="btn pri" data-act="nextReady" ${ready.length||readyWarm?"":"disabled"}>Start outreach</button></div></div>
   ${setup.map(s=>`<div class="notice warn" style="margin-bottom:10px">${s}</div>`).join("")}
   <div class="grid g5">
     ${stat(ready.length,"Hot, ready to contact","prospects",{status:"new",tier:"hot"})}
@@ -1309,7 +1309,7 @@ function tabNotes(p){
   <div class="row" style="margin-top:20px"><button class="btn danger sm" data-act="deleteProspect">Delete this prospect</button><button class="btn sm" data-act="blockDomain">Delete and never show ${esc(p.domain)} again</button></div>`;
 }
 function mailLinks(p){
-  const to = encodeURIComponent(p.draft.to||""), su = encodeURIComponent(p.draft.subject||""), bo = encodeURIComponent(p.draft.body||"");
+  const to = encodeURIComponent(p.draft.to||""), su = encodeURIComponent(p.draft.subject||""), bo = encodeURIComponent((p.draft.body||"") + ((S.settings.footer||"").trim() ? "\n\n" + S.settings.footer.trim() : ""));
   const g = $("#gmailBtn"), m = $("#mailBtn");
   if(g) g.href = `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${bo}`;
   if(m) m.href = `mailto:${p.draft.to||""}?subject=${su}&body=${bo}`;
@@ -1347,7 +1347,7 @@ const ACTIONS = {
   },
   notFit(){ const p = prospect(drawerId); setStatus(p,"skipped"); save(); ACTIONS.nextReady(); },
   resetDraft(){ const p = prospect(drawerId); ensureDraft(p, true); save(); renderDrawer(); },
-  copyMsg(){ const p = prospect(drawerId); copy((p.draft.subject && reachOf(p).kind==="email" ? "Subject: "+p.draft.subject+"\n\n" : "") + p.draft.body); },
+  copyMsg(){ const p = prospect(drawerId); copy((p.draft.subject && reachOf(p).kind==="email" ? "Subject: "+p.draft.subject+"\n\n" : "") + p.draft.body + (reachOf(p).kind==="email" && (S.settings.footer||"").trim() ? "\n\n" + S.settings.footer.trim() : "")); },
   copyForm(){ const p = prospect(drawerId); copy(p.draft.body); window.open(p.scan.form.url, "_blank", "noopener"); },
   markSent(){
     const p = prospect(drawerId);
@@ -1395,6 +1395,7 @@ const ACTIONS = {
   pauseBatch(){ OB.paused = true; paintOutbox(); },
   clearSent(){ S.outbox = S.outbox.filter(i=>i.status==="queued"||i.status==="sending"); save(); vOutbox(); },
   clearQueue(){ if(!confirm("Remove every queued message from the batch? The prospects and drafts stay.")) return; S.outbox = S.outbox.filter(i=>i.status!=="queued"); save(); vOutbox(); renderNav(); },
+  async checkReplies(){ try { if(!gmailReady()) await gmailConnect(); await checkReplies(true); } catch(e){ toast(e.message, true); } },
   async gConnect(){ try { await gmailConnect(); toast("Gmail connected as "+S.gmailUser); } catch(e){ toast(e.message, true); } renderView(); },
   gDisconnect(){ if(G.token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(G.token, ()=>{}); G.token=null; G.exp=0; S.gmailUser=""; save(); renderView(); toast("Gmail disconnected"); },
   async aiDraft(){
@@ -1511,7 +1512,7 @@ async function gmailConnect(){
   await new Promise((resolve, reject) => {
     const client = google.accounts.oauth2.initTokenClient({
       client_id: S.settings.gClientId.trim(),
-      scope: "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email",
+      scope: "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/userinfo.email",
       login_hint: S.gmailUser || undefined, hint: S.gmailUser || undefined,
       prompt: S.gmailUser ? "" : "consent",
       callback: async (t) => {
@@ -1519,12 +1520,34 @@ async function gmailConnect(){
         if(!google.accounts.oauth2.hasGrantedAllScopes(t, "https://www.googleapis.com/auth/gmail.send")) return reject(new Error("Gmail sending wasn't allowed. Connect again and tick the Gmail permission."));
         G.token = t.access_token; G.exp = Date.now() + (Number(t.expires_in||3600) - 90) * 1000;
         try { const r = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {headers:{Authorization:"Bearer "+G.token}}); const u = await r.json(); if(u.email){ S.gmailUser = u.email; save(); } } catch {}
-        resolve();
+        resolve(); setTimeout(() => checkReplies(false), 400);
       },
       error_callback: (e) => reject(new Error(e?.type==="popup_closed" ? "Google sign-in was closed" : e?.type==="popup_failed_to_open" ? "Your browser blocked the Google sign-in popup. Allow popups for this site." : "Google sign-in failed")),
     });
     client.requestAccessToken();
   });
+}
+// Replies: looks only inside the Gmail threads this app started, to see whether the other side has written back.
+let checking = false;
+async function checkReplies(manual){
+  if(checking) return; if(!gmailReady()){ if(manual) toast("Connect Gmail first, then check again.", true); return; }
+  const list = S.prospects.filter(p=>p.status==="contacted" && p.gmail?.threadId).slice(0, 150);
+  if(!list.length){ if(manual) toast("Nothing to check yet. Replies are tracked for emails sent with Gmail from here."); return; }
+  checking = true; let replied = 0, bounced = 0, failed = 0; const me = (S.gmailUser||"").toLowerCase(), now = new Date().toISOString();
+  for(const p of list){
+    try {
+      const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${encodeURIComponent(p.gmail.threadId)}?format=metadata&metadataHeaders=From`, {headers:{Authorization:"Bearer "+G.token}});
+      if(r.status===401){ G.token = null; break; }
+      if(r.status===403){ checking = false; toast("Gmail didn't allow reading replies. Disconnect, connect again and tick both Gmail permissions.", true); return; }
+      if(!r.ok){ failed++; continue; }
+      const froms = ((await r.json()).messages||[]).map(m=>(((m.payload||{}).headers||[]).find(x=>/^from$/i.test(x.name))||{}).value||"").map(x=>x.toLowerCase());
+      const other = froms.filter(x=>!me || !x.includes(me));
+      if(other.some(x=>/mailer-daemon|postmaster|mail delivery/.test(x))){ p.status = "lost"; p.followUpAt = null; p.log.push({at:now, text:"The email bounced: that address doesn't work"}); bounced++; }
+      else if(other.length){ p.status = "replied"; p.repliedAt = now; p.log.push({at:now, text:"They replied. Read it in Gmail and answer today."}); replied++; }
+    } catch { failed++; }
+  }
+  checking = false; S.lastReplyCheck = now; save(); renderNav(); renderView();
+  if(manual || replied || bounced) toast(replied||bounced ? `${replied} new repl${replied===1?"y":"ies"}${bounced?`, ${bounced} bounced`:""}. See Prospects, status Replied.` : `Checked ${list.length} sent emails. No new replies${failed?` (${failed} could not be read)`:""}.`);
 }
 const utf8 = s => new TextEncoder().encode(s);
 function b64bytes(bytes){ let bin = ""; for(let i=0;i<bytes.length;i+=0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000)); return btoa(bin); }
@@ -1843,13 +1866,13 @@ function vSettings(){
       <p class="small mute" style="margin:0">Sends from your own Gmail with Google sign-in, one by one or in spaced batches from the Outbox. Nothing about your Google account is stored on the server; Client Engine can only send, it can't read your mail.</p>
       <label class="f"><span>Google OAuth client ID</span><input type="text" id="sGcid" value="${esc(st.gClientId)}" placeholder="1234-abc.apps.googleusercontent.com"></label>
       <div class="row">${st.gClientId ? (gmailReady() ? `<span class="pill"><span class="dot ok"></span>${esc(S.gmailUser)}</span><button class="btn sm" data-act="gDisconnect">Disconnect</button>` : `<button class="btn pri" data-act="gConnect">Connect Gmail</button>${S.gmailUser?`<span class="small mute">Last used: ${esc(S.gmailUser)}</span>`:""}`) : ""}</div>
-      <label class="f"><span>Line added to the end of every email</span><input type="text" id="sFooter" value="${esc(st.footer)}"><small>An easy opt-out keeps you on the right side of anti-spam rules and gets fewer spam reports. Leave empty to turn off.</small></label>
+      <label class="f"><span>Line added to the end of every email</span><textarea id="sFooter" rows="3">${esc(st.footer)}</textarea><small>An easy opt-out keeps you on the right side of anti-spam rules and gets fewer spam reports. Leave empty to turn off.</small></label>
       <details ${st.gClientId?"":"open"}><summary class="small" style="cursor:pointer;font-weight:700">One-time setup (about 5 minutes)</summary>
         <ol class="small" style="padding-left:18px;margin:8px 0 0;line-height:1.7">
           <li>Go to <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> and create a project (any name, e.g. Client Engine).</li>
           <li><b>APIs and Services, Library</b>: search <b>Gmail API</b> and click Enable.</li>
           <li><b>Google Auth Platform</b> (OAuth consent screen): choose <b>External</b>, fill in the app name and your email. Under <b>Audience</b>, add <span class="mono">${esc(S.gmailUser||"your Gmail address")}</span> as a test user.</li>
-          <li><b>Data access</b>: add the scope <span class="mono">.../auth/gmail.send</span>.</li>
+          <li><b>Data access</b>: add the scopes <span class="mono">.../auth/gmail.send</span> and <span class="mono">.../auth/gmail.readonly</span> (the second one lets the app see replies to emails it sent).</li>
           <li><b>Clients, Create client</b>: type <b>Web application</b>. Under Authorized JavaScript origins add <span class="mono">${esc(location.origin)}</span> (and your custom domain if you use one). No redirect URI needed.</li>
           <li>Copy the <b>Client ID</b>, paste it above, then click Connect Gmail.</li>
           <li>Google will say the app isn't verified. That's expected for your own private app: click <b>Continue</b>.</li>
